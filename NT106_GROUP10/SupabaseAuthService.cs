@@ -1,4 +1,7 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -6,8 +9,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 
 namespace NT106_GROUP10
 {
@@ -306,36 +307,42 @@ namespace NT106_GROUP10
         }
 
         internal static async Task UpdateProfileAsync(
-            string newUsername, string newDisplayName, string newAvatarUrl = null)
+    string username,
+    string displayName,
+    string avatarUrl = null,
+    string bio = null,
+    string gender = null)
         {
             if (string.IsNullOrWhiteSpace(CurrentUserId) || string.IsNullOrWhiteSpace(AccessToken))
                 throw new InvalidOperationException("Bạn chưa đăng nhập.");
 
-            var payload = new JObject();
-            if (newUsername != null) payload["username"] = newUsername.Trim();
-            if (newDisplayName != null) payload["display_name"] = newDisplayName.Trim();
-            if (newAvatarUrl != null) payload["avatar_url"] = newAvatarUrl;
+            var payload = new Dictionary<string, object>();
+            if (username != null) payload["username"] = username;
+            if (displayName != null) payload["display_name"] = displayName;
+            if (avatarUrl != null) payload["avatar_url"] = avatarUrl;
+            if (bio != null) payload["bio"] = bio;
+            if (gender != null) payload["gender"] = gender;
 
             if (payload.Count == 0) return;
 
-            string url = SupabaseConfig.ProjectUrl.TrimEnd('/')
-                         + "/rest/v1/profiles?id=eq." + Uri.EscapeDataString(CurrentUserId);
+            string url = $"{SupabaseConfig.ProjectUrl.TrimEnd('/')}/rest/v1/profiles?id=eq.{CurrentUserId}";
+            string json = JsonConvert.SerializeObject(payload);
 
             using (var request = new HttpRequestMessage(new HttpMethod("PATCH"), url))
             {
                 request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
                 request.Headers.Add("Authorization", "Bearer " + AccessToken);
-                request.Headers.Add("Prefer", "return=minimal");
-                request.Content = new StringContent(
-                    payload.ToString(Formatting.None), Encoding.UTF8, "application/json");
+                request.Headers.Add("Prefer", "return=representation");
+                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 using (HttpResponseMessage response = await Http.SendAsync(request))
                 {
+                    string body = await response.Content.ReadAsStringAsync();
                     if (!response.IsSuccessStatusCode)
-                    {
-                        string err = await response.Content.ReadAsStringAsync();
-                        throw new Exception("Cập nhật hồ sơ thất bại: " + err);
-                    }
+                        throw new Exception("Lỗi cập nhật profile: " + body);
+
+                    if (body.Trim() == "[]")
+                        throw new Exception("Supabase chặn cập nhật (thiếu quyền UPDATE trong RLS).");
                 }
             }
         }

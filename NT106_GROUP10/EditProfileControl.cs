@@ -94,9 +94,12 @@ namespace NT106_GROUP10
                         return;
                     }
                 }
-
-                // Nếu hàm UpdateProfileAsync của bạn hỗ trợ thêm bio/gender thì truyền thêm ở đây
-                await SupabaseAuthService.UpdateProfileAsync(newUser, newName);
+                await SupabaseAuthService.UpdateProfileAsync(
+                    username: newUser,
+                    displayName: newName,
+                    bio: newBio,
+                    gender: newGender
+                );
 
                 UserSession.DisplayName = newName;
                 ProfileUpdated?.Invoke(newUser, newName, newBio, newGender);

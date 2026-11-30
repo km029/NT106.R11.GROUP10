@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace NT106_GROUP10
@@ -37,6 +39,7 @@ namespace NT106_GROUP10
         private void BindEvents()
         {
             EditProfile.Click += EditProfile_Click;
+            ChangeAvatar.Click += ChangeAvatar_Click;
         }
 
         // =========================
@@ -86,10 +89,12 @@ namespace NT106_GROUP10
             flpFriends.AutoScroll = true;
             flpFriends.WrapContents = false;
             flpFriends.FlowDirection = FlowDirection.TopDown;
+            flpFriends.BackColor = Color.White;
 
             pnlIndicator.BackColor = blue;
 
             flpContent.Resize += (s, e) => ResizeInfoCards();
+            flpFriends.Resize += (s, e) => ResizeFriendCards();
         }
 
         // =========================
@@ -124,21 +129,26 @@ namespace NT106_GROUP10
             control.Resize += (s, e) => ApplyRoundedRegion(control, radius);
         }
 
-        private void MakeAvatarCircle()
+        private void MakeCircle(Control control)
         {
-            if (Avatar.Width <= 0 || Avatar.Height <= 0)
+            if (control.Width <= 0 || control.Height <= 0)
                 return;
 
             using (GraphicsPath path = new GraphicsPath())
             {
-                path.AddEllipse(0, 0, Avatar.Width, Avatar.Height);
+                path.AddEllipse(0, 0, control.Width, control.Height);
 
-                Region oldRegion = Avatar.Region;
-                Avatar.Region = new Region(path);
+                Region oldRegion = control.Region;
+                control.Region = new Region(path);
 
                 if (oldRegion != null)
                     oldRegion.Dispose();
             }
+        }
+
+        private void MakeAvatarCircle()
+        {
+            MakeCircle(Avatar);
         }
 
         private void CenterCard()
@@ -281,23 +291,258 @@ namespace NT106_GROUP10
         }
 
         // =========================
+        // DANH SÁCH BẠN BÈ
+        // =========================
+
+        public async Task RefreshFriendsAsync()
+        {
+            try
+            {
+                List<UserSearchResult> friends = await SupabaseFriendService.GetFriendsAsync();
+                if (IsDisposed) return;
+
+                lblFriendsCount.Text = friends.Count + " bạn bè";
+                RenderFriendCards(friends);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed)
+                {
+                    flpFriends.Controls.Clear();
+                    Label lblErr = new Label
+                    {
+                        Text = "Không thể tải danh sách bạn bè: " + ex.Message,
+                        ForeColor = Color.IndianRed,
+                        Font = new Font("Segoe UI", 10, FontStyle.Regular),
+                        AutoSize = false,
+                        Size = new Size(Math.Max(200, flpFriends.ClientSize.Width - 20), 60),
+                        TextAlign = ContentAlignment.MiddleCenter
+                    };
+                    flpFriends.Controls.Add(lblErr);
+                }
+            }
+        }
+
+        private void RenderFriendCards(List<UserSearchResult> friends)
+        {
+            flpFriends.SuspendLayout();
+            try
+            {
+                foreach (Control old in flpFriends.Controls)
+                    old.Dispose();
+                flpFriends.Controls.Clear();
+
+                if (friends == null || friends.Count == 0)
+                {
+                    Label lblEmpty = new Label
+                    {
+                        Text = "Bạn chưa có người bạn nào. Hãy tìm kiếm và kết bạn thêm nhé!",
+                        ForeColor = muted,
+                        Font = new Font("Segoe UI", 10.5f, FontStyle.Regular),
+                        AutoSize = false,
+                        Size = new Size(Math.Max(200, flpFriends.ClientSize.Width - 20), 120),
+                        TextAlign = ContentAlignment.MiddleCenter
+                    };
+                    flpFriends.Controls.Add(lblEmpty);
+                    return;
+                }
+
+                foreach (var friend in friends)
+                {
+                    flpFriends.Controls.Add(CreateFriendCard(friend));
+                }
+            }
+            finally
+            {
+                flpFriends.ResumeLayout(true);
+            }
+
+            ResizeFriendCards();
+        }
+
+        private Panel CreateFriendCard(UserSearchResult friend)
+        {
+            int cardWidth = Math.Max(260, flpFriends.ClientSize.Width - 20);
+
+            Panel card = new Panel
+            {
+                Width = cardWidth,
+                Height = 84,
+                Margin = new Padding(3, 4, 3, 4),
+                BackColor = lightBlue
+            };
+
+            PictureBox picAvatar = new PictureBox
+            {
+                Size = new Size(52, 52),
+                Location = new Point(16, 16),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                BackColor = Color.FromArgb(226, 232, 240)
+            };
+            MakeCircle(picAvatar);
+            picAvatar.Resize += (s, e) => MakeCircle(picAvatar);
+
+            // Tải ảnh đại diện của bạn bè bất đồng bộ
+            if (!string.IsNullOrWhiteSpace(friend.AvatarUrl))
+            {
+                _ = LoadFriendAvatarAsync(picAvatar, friend.AvatarUrl);
+            }
+
+            string display = string.IsNullOrWhiteSpace(friend.DisplayName)
+                ? (friend.Username ?? "Người dùng")
+                : friend.DisplayName;
+
+            bool isOnline = string.Equals(friend.Status, "online", StringComparison.OrdinalIgnoreCase);
+
+            Label lblName = new Label
+            {
+                Name = "lblFriendName",
+                Text = display,
+                Font = new Font("Segoe UI", 11, FontStyle.Bold),
+                ForeColor = dark,
+                Location = new Point(82, 16),
+                Size = new Size(cardWidth - 220, 26),
+                AutoEllipsis = true
+            };
+
+            Label lblSub = new Label
+            {
+                Name = "lblFriendSub",
+                Text = $"@{friend.Username}  •  {(isOnline ? "● Đang hoạt động" : "○ Ngoại tuyến")}",
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular),
+                ForeColor = isOnline ? Color.FromArgb(22, 163, 74) : muted,
+                Location = new Point(82, 44),
+                Size = new Size(cardWidth - 220, 24),
+                AutoEllipsis = true
+            };
+
+            Button btnUnfriend = new Button
+            {
+                Name = "btnUnfriend",
+                Text = "Hủy kết bạn",
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                BackColor = Color.FromArgb(254, 226, 226),
+                ForeColor = Color.FromArgb(220, 38, 38),
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(112, 36),
+                Location = new Point(cardWidth - 128, 24),
+                Cursor = Cursors.Hand
+            };
+            btnUnfriend.FlatAppearance.BorderSize = 0;
+            SetRounded(btnUnfriend, 10);
+
+            btnUnfriend.Click += async (s, e) =>
+            {
+                var confirm = MessageBox.Show(
+                    $"Bạn có chắc chắn muốn hủy kết bạn với {display} không?",
+                    "Xác nhận hủy kết bạn",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (confirm != DialogResult.Yes) return;
+
+                btnUnfriend.Enabled = false;
+                btnUnfriend.Text = "Đang xử lý...";
+                try
+                {
+                    await SupabaseFriendService.UnfriendAsync(friend.FriendshipId, friend.Id);
+                    await RefreshFriendsAsync();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Không thể hủy kết bạn:\n" + ex.Message, "Lỗi",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    if (!btnUnfriend.IsDisposed)
+                    {
+                        btnUnfriend.Enabled = true;
+                        btnUnfriend.Text = "Hủy kết bạn";
+                    }
+                }
+            };
+
+            card.Controls.Add(picAvatar);
+            card.Controls.Add(lblName);
+            card.Controls.Add(lblSub);
+            card.Controls.Add(btnUnfriend);
+
+            SetRounded(card, 15);
+            return card;
+        }
+
+        private async Task LoadFriendAvatarAsync(PictureBox pic, string avatarUrl)
+        {
+            Image img = await SupabaseAuthService.DownloadImageAsync(avatarUrl);
+            if (img != null)
+            {
+                if (!pic.IsDisposed)
+                {
+                    Image old = pic.Image;
+                    pic.Image = (Image)img.Clone();
+                    old?.Dispose();
+                    MakeCircle(pic);
+                }
+                img.Dispose();
+            }
+        }
+
+        private void ResizeFriendCards()
+        {
+            int newWidth = Math.Max(260, flpFriends.ClientSize.Width - 20);
+            foreach (Control ctrl in flpFriends.Controls)
+            {
+                ctrl.Width = newWidth;
+                if (ctrl is Panel card)
+                {
+                    foreach (Control child in card.Controls)
+                    {
+                        if (child.Name == "lblFriendName" || child.Name == "lblFriendSub")
+                            child.Width = Math.Max(80, newWidth - 220);
+                        else if (child.Name == "btnUnfriend")
+                            child.Left = newWidth - 128;
+                    }
+                }
+            }
+        }
+
+        // =========================
         // USER & CẬP NHẬT
         // =========================
 
-        private void LoadCurrentUser()
+        private async void LoadCurrentUser()
         {
             string email = UserSession.Email ?? "";
             string uid = UserSession.UserId ?? "";
             string displayName = UserSession.DisplayName ?? "";
 
-            string username = "";
-            if (!string.IsNullOrWhiteSpace(email))
-                username = email.Split('@')[0];
+            string username = !string.IsNullOrWhiteSpace(UserSession.Username)
+                ? UserSession.Username
+                : (!string.IsNullOrWhiteSpace(email) ? email.Split('@')[0] : "");
 
             if (string.IsNullOrWhiteSpace(displayName))
                 displayName = username;
 
-            SetLoggedInUser(username, email, uid, displayName, 0, 0, currentBio, currentGender);
+            string bio = UserSession.Bio ?? "";
+            string gender = !string.IsNullOrWhiteSpace(UserSession.Gender)
+                ? UserSession.Gender
+                : "Không muốn tiết lộ";
+
+            SetLoggedInUser(username, email, uid, displayName, 0, 0, bio, gender);
+
+            // Tải ảnh đại diện của chính mình
+            if (!string.IsNullOrWhiteSpace(UserSession.AvatarUrl))
+            {
+                Image downloaded = await SupabaseAuthService.DownloadImageAsync(UserSession.AvatarUrl);
+                if (downloaded != null && !IsDisposed)
+                {
+                    using (downloaded)
+                    {
+                        SetAvatar(downloaded);
+                    }
+                }
+            }
+
+            // Tải danh sách và số lượng bạn bè thật từ Supabase
+            await RefreshFriendsAsync();
         }
 
         public void SetLoggedInUser(
@@ -351,26 +596,39 @@ namespace NT106_GROUP10
             MakeAvatarCircle();
         }
 
-        private void ChangeAvatar_Click(object sender, EventArgs e)
+        private async void ChangeAvatar_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
                 ofd.Title = "Chọn ảnh đại diện";
-                ofd.Filter = "Ảnh (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp";
+                ofd.Filter = "Ảnh (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp";
 
                 if (ofd.ShowDialog() == DialogResult.OK)
                 {
+                    ChangeAvatar.Enabled = false;
+                    Cursor = Cursors.WaitCursor;
                     try
                     {
+                        string publicUrl = await SupabaseAuthService.UploadAvatarAsync(ofd.FileName);
+                        UserSession.AvatarUrl = publicUrl;
+
                         using (Image temp = Image.FromFile(ofd.FileName))
                         {
                             SetAvatar(temp);
                         }
+
+                        MessageBox.Show("Đã cập nhật ảnh đại diện!", "Thành công",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show("Không thể tải ảnh: " + ex.Message, "Lỗi",
+                        MessageBox.Show("Không thể cập nhật ảnh đại diện:\n" + ex.Message, "Lỗi",
                             MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                    finally
+                    {
+                        ChangeAvatar.Enabled = true;
+                        Cursor = Cursors.Default;
                     }
                 }
             }
@@ -387,6 +645,11 @@ namespace NT106_GROUP10
 
                 editControl.ProfileUpdated += (newUser, newName, newBio, newGender) =>
                 {
+                    UserSession.Username = newUser;
+                    UserSession.DisplayName = newName;
+                    UserSession.Bio = newBio;
+                    UserSession.Gender = newGender;
+
                     editControl.Visible = false;
 
                     SetLoggedInUser(
@@ -443,7 +706,7 @@ namespace NT106_GROUP10
             ShowInfoTab();
         }
 
-        private void ShowFriendsTab()
+        private async void ShowFriendsTab()
         {
             flpContent.Visible = false;
             flpFriends.Visible = true;
@@ -455,6 +718,8 @@ namespace NT106_GROUP10
             btnTabInfo.ForeColor = muted;
 
             pnlIndicator.BringToFront();
+
+            await RefreshFriendsAsync();
         }
 
         private void btnTabFriends_Click(object sender, EventArgs e)

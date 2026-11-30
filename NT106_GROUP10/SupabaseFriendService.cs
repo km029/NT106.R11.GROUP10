@@ -201,7 +201,63 @@ namespace NT106_GROUP10
                 }
             }
         }
+        // Lấy danh sách bạn bè đã chấp nhận (status = 'accepted')
+        internal static async Task<List<UserSearchResult>> GetFriendsAsync()
+        {
+            if (string.IsNullOrEmpty(SupabaseAuthService.AccessToken))
+                return new List<UserSearchResult>();
+
+            string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/rpc/get_my_friends";
+
+            using (var request = new HttpRequestMessage(HttpMethod.Post, url))
+            {
+                request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
+                request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
+                request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+
+                using (HttpResponseMessage response = await Http.SendAsync(request))
+                {
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        string err = await response.Content.ReadAsStringAsync();
+                        throw new Exception("Lỗi tải danh sách bạn bè (HTTP " + (int)response.StatusCode + "): " + err);
+                    }
+
+                    string body = await response.Content.ReadAsStringAsync();
+                    var results = JsonConvert.DeserializeObject<List<UserSearchResult>>(body);
+                    return results ?? new List<UserSearchResult>();
+                }
+            }
+        }
+
+        // Hủy kết bạn (DELETE dòng accepted trong bảng friendships)
+        internal static async Task UnfriendAsync(string friendshipId, string friendUserId)
+        {
+            string currentUserId = GetCurrentUserIdFromToken();
+
+            string filter = !string.IsNullOrEmpty(friendshipId)
+                ? "id=eq." + friendshipId
+                : $"or=(and(requester_id.eq.{currentUserId},addressee_id.eq.{friendUserId}),and(requester_id.eq.{friendUserId},addressee_id.eq.{currentUserId}))";
+
+            string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/friendships?" + filter;
+
+            using (var request = new HttpRequestMessage(HttpMethod.Delete, url))
+            {
+                request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
+                request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
+
+                using (HttpResponseMessage response = await Http.SendAsync(request))
+                {
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        string body = await response.Content.ReadAsStringAsync();
+                        throw new Exception("Lỗi hủy kết bạn (HTTP " + (int)response.StatusCode + "): " + body);
+                    }
+                }
+            }
+        }
     }
+
 
 }
 

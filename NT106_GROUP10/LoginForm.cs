@@ -88,20 +88,17 @@ namespace NT106_GROUP10
                         "Không lấy được UID từ Supabase.");
                 }
 
-                // BƯỚC 3: Lấy thông tin hồ sơ từ bảng profiles.
+                // BƯỚC 3: Lấy toàn bộ thông tin hồ sơ từ bảng profiles.
                 JObject profile =
                     await SupabaseAuthService.GetCurrentProfileAsync();
 
-                string profileId =
-                    (string)profile["id"];
-
+                string profileId = (string)profile["id"];
                 string email = SupabaseAuthService.CurrentUserEmail;
-
-                string username =
-                    (string)profile["username"];
-
-                string displayName =
-                    (string)profile["display_name"];
+                string username = (string)profile["username"];
+                string displayName = (string)profile["display_name"];
+                string bio = (string)profile["bio"];
+                string gender = (string)profile["gender"];
+                string avatarUrl = (string)profile["avatar_url"];
 
                 // Kiểm tra UID trong profiles có khớp Auth không.
                 if (string.IsNullOrWhiteSpace(profileId) ||
@@ -121,22 +118,24 @@ namespace NT106_GROUP10
                         + "Vui lòng kiểm tra dữ liệu hồ sơ Supabase.");
                 }
 
-                // Nếu username chưa có thì lấy phần trước @ của email.
                 if (string.IsNullOrWhiteSpace(username))
                 {
                     username = email.Split('@')[0];
                 }
 
-                // Nếu chưa có tên hiển thị thì dùng username.
                 if (string.IsNullOrWhiteSpace(displayName))
                 {
                     displayName = username;
                 }
 
-                // BƯỚC 4: Lưu thông tin tài khoản vào UserSession.
+                // BƯỚC 4: Lưu đầy đủ thông tin tài khoản vào UserSession.
                 UserSession.UserId = profileId;
                 UserSession.Email = email;
+                UserSession.Username = username;
                 UserSession.DisplayName = displayName;
+                UserSession.Bio = bio ?? "";
+                UserSession.Gender = string.IsNullOrWhiteSpace(gender) ? "Không muốn tiết lộ" : gender;
+                UserSession.AvatarUrl = avatarUrl;
 
                 // BƯỚC 5: Mở giao diện chính.
                 MainForm mainForm = new MainForm();
@@ -146,10 +145,7 @@ namespace NT106_GROUP10
             }
             catch (Exception ex)
             {
-                // Xóa thông tin phiên người dùng nếu đăng nhập thất bại.
-                UserSession.UserId = null;
-                UserSession.Email = null;
-                UserSession.DisplayName = null;
+                UserSession.Clear();
 
                 if (ex.Message == "ACCOUNT_NOT_FOUND")
                 {
