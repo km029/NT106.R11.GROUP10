@@ -31,11 +31,15 @@ namespace NT106_GROUP10
             BindEvents();
             LoadCurrentUser();
             ShowInfoTab();
+            this.ParentChanged += async (s, e) =>
+            {
+                if (this.Parent != null && !IsDisposed)
+                    await RefreshFriendsAsync();
+            };
 
             this.Resize += (s, e) => CenterCard();
             CenterCard();
         }
-
         private void BindEvents()
         {
             EditProfile.Click += EditProfile_Click;

@@ -16,7 +16,7 @@ namespace NT106_GROUP10
 
         private static readonly HttpClient ImageHttp = new HttpClient();
         private UserSearchResult _user;
-
+        public static event Action OnFriendsUpdated;
         public UserItemCard()
         {
             InitializeComponent();
@@ -72,6 +72,8 @@ namespace NT106_GROUP10
                     // chấp nhận
                     await SupabaseFriendService.AcceptFriendRequestAsync(_user.FriendshipId, _user.Id);
                     _user.FriendStatus = "accepted";
+                    // bắt tín hiệu vừa chấp nhận để báo lại profile cập nhật số bạn bè
+                    OnFriendsUpdated?.Invoke();
                 }
                 else if (_user.FriendStatus == "pending_sent")
                 {

@@ -206,13 +206,14 @@ namespace NT106_GROUP10
 
         }
 
-        private void Profile_Click(object sender, EventArgs e)
+        private async void Profile_Click(object sender, EventArgs e)
         {
             if (_profileControl == null)
             {
                 _profileControl = new ProfileControl();
             }
             ShowPage(_profileControl);
+            await _profileControl.RefreshFriendsAsync();
         }
 
         private void Search_Click(object sender, EventArgs e)
