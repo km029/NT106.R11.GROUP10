@@ -180,6 +180,24 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="CommentBoxControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="CommentBoxControl.Designer.cs">
+      <DependentUpon>CommentBoxControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="CommentItemControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="CommentItemControl.Designer.cs">
+      <DependentUpon>CommentItemControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="CreatePostBox.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="CreatePostBox.Designer.cs">
+      <DependentUpon>CreatePostBox.cs</DependentUpon>
+    </Compile>
     <Compile Include="DbConfig.cs" />
     <Compile Include="EditProfileControl.cs">
       <SubType>UserControl</SubType>
@@ -192,6 +210,12 @@
     </Compile>
     <Compile Include="ForgotPasswordForm.Designer.cs">
       <DependentUpon>ForgotPasswordForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FriendItemControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="FriendItemControl.Designer.cs">
+      <DependentUpon>FriendItemControl.cs</DependentUpon>
     </Compile>
     <Compile Include="HomeControl.cs">
       <SubType>UserControl</SubType>
@@ -220,6 +244,12 @@
     </Compile>
     <Compile Include="MessengerControl.Designer.cs">
       <DependentUpon>MessengerControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="PostCardControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="PostCardControl.Designer.cs">
+      <DependentUpon>PostCardControl.cs</DependentUpon>
     </Compile>
     <Compile Include="ProfileControl.cs">
       <SubType>UserControl</SubType>
@@ -253,9 +283,23 @@
     <Compile Include="SearchControl.Designer.cs">
       <DependentUpon>SearchControl.cs</DependentUpon>
     </Compile>
+    <Compile Include="StoryItemControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="StoryItemControl.Designer.cs">
+      <DependentUpon>StoryItemControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="StoryViewerControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="StoryViewerControl.Designer.cs">
+      <DependentUpon>StoryViewerControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="SupabaseAuthService.cs" />
     <Compile Include="SupabaseConfig.cs" />
     <Compile Include="SupabaseFriendService.cs" />
+    <Compile Include="SupabaseHomeService.cs" />
+    <Compile Include="UiHelper.cs" />
     <Compile Include="UserItemCard.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -263,11 +307,23 @@
       <DependentUpon>UserItemCard.cs</DependentUpon>
     </Compile>
     <Compile Include="UserSession.cs" />
+    <EmbeddedResource Include="CommentBoxControl.resx">
+      <DependentUpon>CommentBoxControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="CommentItemControl.resx">
+      <DependentUpon>CommentItemControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="CreatePostBox.resx">
+      <DependentUpon>CreatePostBox.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="EditProfileControl.resx">
       <DependentUpon>EditProfileControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="ForgotPasswordForm.resx">
       <DependentUpon>ForgotPasswordForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FriendItemControl.resx">
+      <DependentUpon>FriendItemControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="HomeControl.resx">
       <DependentUpon>HomeControl.cs</DependentUpon>
@@ -280,6 +336,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="MessengerControl.resx">
       <DependentUpon>MessengerControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="PostCardControl.resx">
+      <DependentUpon>PostCardControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="ProfileControl.resx">
       <DependentUpon>ProfileControl.cs</DependentUpon>
@@ -305,6 +364,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="SearchControl.resx">
       <DependentUpon>SearchControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="StoryItemControl.resx">
+      <DependentUpon>StoryItemControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="StoryViewerControl.resx">
+      <DependentUpon>StoryViewerControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UserItemCard.resx">
       <DependentUpon>UserItemCard.cs</DependentUpon>
