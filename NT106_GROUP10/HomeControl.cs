@@ -231,11 +231,14 @@ namespace NT106_GROUP10
 
         private void RenderStories(List<StoryItem> stories)
         {
+            string myId = SupabaseHomeService.GetCurrentUserId()?.Trim().ToLowerInvariant();
+
             var groupedByUser = (stories ?? new List<StoryItem>())
                 .GroupBy(s => !string.IsNullOrWhiteSpace(s.UserId)
                     ? s.UserId.Trim().ToLowerInvariant()
                     : (!string.IsNullOrWhiteSpace(s.AuthorName) ? s.AuthorName.Trim().ToLowerInvariant() : s.Id))
-                .OrderByDescending(g => g.Max(x => x.CreatedAt))
+                .OrderByDescending(g => !string.IsNullOrEmpty(myId) && g.Key == myId)
+                .ThenByDescending(g => g.Max(x => x.CreatedAt))
                 .ToList();
 
             _currentStories = groupedByUser.SelectMany(g => g.OrderBy(x => x.CreatedAt)).ToList();
