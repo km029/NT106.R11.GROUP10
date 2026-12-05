@@ -68,7 +68,7 @@
             this.lblTime.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
             this.lblTime.Location = new System.Drawing.Point(64, 33);
             this.lblTime.Name = "lblTime";
-            this.lblTime.Size = new System.Drawing.Size(65, 15);
+            this.lblTime.Size = new System.Drawing.Size(79, 15);
             this.lblTime.TabIndex = 3;
             this.lblTime.Text = "Vừa xong • 🌐";
             // 
@@ -79,7 +79,7 @@
             this.lblAuthorName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(5)))), ((int)(((byte)(5)))), ((int)(((byte)(5)))));
             this.lblAuthorName.Location = new System.Drawing.Point(64, 12);
             this.lblAuthorName.Name = "lblAuthorName";
-            this.lblAuthorName.Size = new System.Drawing.Size(95, 19);
+            this.lblAuthorName.Size = new System.Drawing.Size(89, 19);
             this.lblAuthorName.TabIndex = 1;
             this.lblAuthorName.Text = "Người dùng";
             // 
@@ -111,7 +111,7 @@
             this.lblCaption.Location = new System.Drawing.Point(16, 2);
             this.lblCaption.MaximumSize = new System.Drawing.Size(526, 0);
             this.lblCaption.Name = "lblCaption";
-            this.lblCaption.Size = new System.Drawing.Size(120, 19);
+            this.lblCaption.Size = new System.Drawing.Size(114, 19);
             this.lblCaption.TabIndex = 0;
             this.lblCaption.Text = "Nội dung bài viết";
             // 
@@ -139,17 +139,6 @@
             this.pnlFooter.Size = new System.Drawing.Size(558, 82);
             this.pnlFooter.TabIndex = 3;
             // 
-            // lblLikeStat
-            // 
-            this.lblLikeStat.AutoSize = true;
-            this.lblLikeStat.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblLikeStat.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
-            this.lblLikeStat.Location = new System.Drawing.Point(16, 10);
-            this.lblLikeStat.Name = "lblLikeStat";
-            this.lblLikeStat.Size = new System.Drawing.Size(36, 15);
-            this.lblLikeStat.TabIndex = 2;
-            this.lblLikeStat.Text = "👍 0";
-            // 
             // lblCommentStat
             // 
             this.lblCommentStat.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
@@ -163,21 +152,16 @@
             this.lblCommentStat.Text = "0 bình luận";
             this.lblCommentStat.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
-            // btnLike
+            // lblLikeStat
             // 
-            this.btnLike.BackColor = System.Drawing.Color.White;
-            this.btnLike.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnLike.FlatAppearance.BorderSize = 0;
-            this.btnLike.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(243)))), ((int)(((byte)(245)))));
-            this.btnLike.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLike.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.btnLike.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
-            this.btnLike.Location = new System.Drawing.Point(16, 40);
-            this.btnLike.Name = "btnLike";
-            this.btnLike.Size = new System.Drawing.Size(260, 36);
-            this.btnLike.TabIndex = 0;
-            this.btnLike.Text = "👍  Thích";
-            this.btnLike.UseVisualStyleBackColor = false;
+            this.lblLikeStat.AutoSize = true;
+            this.lblLikeStat.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblLikeStat.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
+            this.lblLikeStat.Location = new System.Drawing.Point(16, 10);
+            this.lblLikeStat.Name = "lblLikeStat";
+            this.lblLikeStat.Size = new System.Drawing.Size(28, 15);
+            this.lblLikeStat.TabIndex = 2;
+            this.lblLikeStat.Text = "👍 0";
             // 
             // btnComment
             // 
@@ -194,6 +178,22 @@
             this.btnComment.TabIndex = 1;
             this.btnComment.Text = "💬  Bình luận";
             this.btnComment.UseVisualStyleBackColor = false;
+            // 
+            // btnLike
+            // 
+            this.btnLike.BackColor = System.Drawing.Color.White;
+            this.btnLike.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLike.FlatAppearance.BorderSize = 0;
+            this.btnLike.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(243)))), ((int)(((byte)(245)))));
+            this.btnLike.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLike.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            this.btnLike.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
+            this.btnLike.Location = new System.Drawing.Point(16, 40);
+            this.btnLike.Name = "btnLike";
+            this.btnLike.Size = new System.Drawing.Size(260, 36);
+            this.btnLike.TabIndex = 0;
+            this.btnLike.Text = "👍  Thích";
+            this.btnLike.UseVisualStyleBackColor = false;
             // 
             // PostCardControl
             // 
@@ -217,6 +217,7 @@
             this.pnlFooter.ResumeLayout(false);
             this.pnlFooter.PerformLayout();
             this.ResumeLayout(false);
+
         }
 
         #endregion

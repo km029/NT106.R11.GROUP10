@@ -20,7 +20,7 @@ namespace NT106_GROUP10
             UiHelper.AddHoverEffect(lblOptions, Color.White, ColorTranslator.FromHtml("#F0F2F5"));
 
             lblOptions.Click += LblOptions_Click;
-            btnCancelEdit.Click += (s, e) => ExitEditMode();
+            btnCancelEdit.Click += (s, e) => SetEditMode(false);
             btnSaveEdit.Click += async (s, e) => await SaveEditAsync();
             txtEdit.KeyDown += async (s, e) =>
             {
@@ -31,7 +31,7 @@ namespace NT106_GROUP10
                 }
                 else if (e.KeyCode == Keys.Escape)
                 {
-                    ExitEditMode();
+                    SetEditMode(false);
                 }
             };
         }
@@ -44,14 +44,17 @@ namespace NT106_GROUP10
             lblTime.Text = SupabaseHomeService.FormatRelativeTime(comment.CreatedAt);
 
             string currentUserId = SupabaseHomeService.GetCurrentUserId();
-            bool isMine = !string.IsNullOrEmpty(comment.UserId) &&
-                          string.Equals(comment.UserId, currentUserId, StringComparison.OrdinalIgnoreCase);
-            lblOptions.Visible = isMine;
+            lblOptions.Visible = !string.IsNullOrEmpty(comment.UserId) &&
+                                 string.Equals(comment.UserId, currentUserId, StringComparison.OrdinalIgnoreCase);
 
             RepositionElements();
 
             Image avatar = await SupabaseHomeService.LoadImageFromUrlAsync(comment.AuthorAvatar);
-            if (avatar != null && !IsDisposed) picAvatar.Image = avatar;
+            if (avatar != null && !IsDisposed)
+            {
+                picAvatar.Image?.Dispose();
+                picAvatar.Image = avatar;
+            }
         }
 
         private void RepositionElements()
@@ -64,37 +67,33 @@ namespace NT106_GROUP10
         private void LblOptions_Click(object sender, EventArgs e)
         {
             var menu = new ContextMenuStrip { Font = new Font("Segoe UI", 9.5F) };
+            menu.Closed += (s, args) => BeginInvoke((Action)(() => menu.Dispose()));
 
-            var itemEdit = new ToolStripMenuItem("✏️  Chỉnh sửa");
-            itemEdit.Click += (s, args) => EnterEditMode();
-
-            var itemDelete = new ToolStripMenuItem("🗑️  Xóa");
+            menu.Items.Add("✏️  Chỉnh sửa", null, (s, args) => SetEditMode(true));
+            var itemDelete = menu.Items.Add("🗑️  Xóa", null, async (s, args) => await DeleteAsync());
             itemDelete.ForeColor = Color.FromArgb(220, 38, 38);
-            itemDelete.Click += async (s, args) => await DeleteAsync();
 
-            menu.Items.Add(itemEdit);
-            menu.Items.Add(itemDelete);
             menu.Show(lblOptions, new Point(0, lblOptions.Height));
         }
 
-        private void EnterEditMode()
+        private void SetEditMode(bool editing)
         {
-            txtEdit.Text = _comment.Content;
-            pnlBubble.Visible = false;
-            lblOptions.Visible = false;
-            lblTime.Visible = false;
-            pnlEdit.Visible = true;
-            txtEdit.Focus();
-            txtEdit.SelectAll();
-        }
+            if (editing) txtEdit.Text = _comment.Content;
 
-        private void ExitEditMode()
-        {
-            pnlEdit.Visible = false;
-            pnlBubble.Visible = true;
-            lblOptions.Visible = true;
-            lblTime.Visible = true;
-            RepositionElements();
+            pnlEdit.Visible = editing;
+            pnlBubble.Visible = !editing;
+            lblOptions.Visible = !editing;
+            lblTime.Visible = !editing;
+
+            if (editing)
+            {
+                txtEdit.Focus();
+                txtEdit.SelectAll();
+            }
+            else
+            {
+                RepositionElements();
+            }
         }
 
         private async Task SaveEditAsync()
@@ -102,7 +101,7 @@ namespace NT106_GROUP10
             string updated = txtEdit.Text.Trim();
             if (string.IsNullOrWhiteSpace(updated) || updated == _comment.Content)
             {
-                ExitEditMode();
+                SetEditMode(false);
                 return;
             }
 
@@ -110,9 +109,11 @@ namespace NT106_GROUP10
             try
             {
                 await SupabaseHomeService.UpdateCommentAsync(_comment.Id, updated);
+                if (IsDisposed) return;
+
                 _comment.Content = updated;
                 lblText.Text = updated;
-                ExitEditMode();
+                SetEditMode(false);
             }
             catch (Exception ex)
             {
@@ -120,7 +121,7 @@ namespace NT106_GROUP10
             }
             finally
             {
-                btnSaveEdit.Enabled = true;
+                if (!IsDisposed) btnSaveEdit.Enabled = true;
             }
         }
 

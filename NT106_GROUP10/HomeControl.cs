@@ -9,9 +9,9 @@ namespace NT106_GROUP10
 {
     public partial class HomeControl : UserControl
     {
-        private CreatePostBox _createPostBox;
-        private CommentBoxControl _commentBox;
-        private StoryViewerControl _storyViewer;
+        private readonly CreatePostBox _createPostBox;
+        private readonly CommentBoxControl _commentBox;
+        private readonly StoryViewerControl _storyViewer;
         private List<StoryItem> _currentStories = new List<StoryItem>();
         private bool _isLoaded = false;
         private bool _isRefreshing = false;
@@ -23,11 +23,11 @@ namespace NT106_GROUP10
             InitializeComponent();
             this.DoubleBuffered = true;
 
-            Color fbBg = ColorTranslator.FromHtml("#F0F2F5");
-            this.BackColor = fbBg;
-            flpFeed.BackColor = fbBg;
-            pnlRightSidebar.BackColor = fbBg;
-            flpFriends.BackColor = fbBg;
+            Color bg = ColorTranslator.FromHtml("#F0F2F5");
+            this.BackColor = bg;
+            flpFeed.BackColor = bg;
+            pnlRightSidebar.BackColor = bg;
+            flpFriends.BackColor = bg;
 
             flpFeed.FlowDirection = FlowDirection.TopDown;
             flpFeed.WrapContents = false;
@@ -41,6 +41,7 @@ namespace NT106_GROUP10
 
             _createPostBox = new CreatePostBox();
             _createPostBox.PostCreated += async () => await ReloadFeedOnlyAsync();
+            flpFeed.Controls.Add(_createPostBox);
 
             _commentBox = new CommentBoxControl { Visible = false };
             this.Controls.Add(_commentBox);
@@ -48,11 +49,7 @@ namespace NT106_GROUP10
             _storyViewer = new StoryViewerControl { Visible = false, Dock = DockStyle.Fill };
             _storyViewer.StoryDeleted += async () => await ReloadStoriesOnlyAsync();
 
-            RenderStories(null);
-            RenderFeed(null);
-
             flpFeed.Resize += (s, e) => CenterFeedPosts();
-            flpFeed.ControlAdded += (s, e) => CenterFeedPosts();
             this.Resize += (s, e) => CenterCommentBox();
             CenterFeedPosts();
             CenterCommentBox();
@@ -90,9 +87,6 @@ namespace NT106_GROUP10
         {
         }
 
-        /// <summary>
-        /// Gọi hàm này khi bấm vào nút "Trang chủ" trên menu chính để cuộn lên đầu và làm mới Bảng tin.
-        /// </summary>
         public async Task RefreshHomeFeedAsync()
         {
             if (_storyViewer != null && _storyViewer.Visible)
@@ -116,6 +110,17 @@ namespace NT106_GROUP10
             }
         }
 
+        private void ClearPanelSafely(FlowLayoutPanel panel, Control keepControl = null)
+        {
+            for (int i = panel.Controls.Count - 1; i >= 0; i--)
+            {
+                Control ctrl = panel.Controls[i];
+                if (ctrl == keepControl) continue;
+                panel.Controls.RemoveAt(i);
+                ctrl.Dispose();
+            }
+        }
+
         public async Task ReloadAllAsync(bool shuffleFeed = false)
         {
             if (string.IsNullOrEmpty(SupabaseAuthService.AccessToken) || _isRefreshing) return;
@@ -125,22 +130,18 @@ namespace NT106_GROUP10
             {
                 _ = _createPostBox.LoadMyProfileAsync();
 
-                Task<List<UserSearchResult>> friendsTask = SupabaseFriendService.GetFriendsAsync();
-                Task<List<StoryItem>> storiesTask = SupabaseHomeService.GetStoriesAsync();
-                Task<List<PostItem>> feedTask = SupabaseHomeService.GetFeedAsync();
+                var friendsTask = SupabaseFriendService.GetFriendsAsync();
+                var storiesTask = SupabaseHomeService.GetStoriesAsync();
+                var feedTask = SupabaseHomeService.GetFeedAsync();
 
                 await Task.WhenAll(friendsTask, storiesTask, feedTask);
                 if (IsDisposed) return;
 
                 List<PostItem> posts = feedTask.Result ?? new List<PostItem>();
                 if (shuffleFeed)
-                {
-                    posts = MixFeedLikeFacebook(posts);
-                }
+                    posts = MixFeed(posts);
                 else if (posts.Count > 0)
-                {
                     _lastTopPostId = posts[0].Id;
-                }
 
                 RenderFriends(friendsTask.Result);
                 RenderStories(storiesTask.Result);
@@ -157,34 +158,24 @@ namespace NT106_GROUP10
             }
         }
 
-        private List<PostItem> MixFeedLikeFacebook(List<PostItem> source)
+        private List<PostItem> MixFeed(List<PostItem> source)
         {
             if (source == null || source.Count <= 1) return source ?? new List<PostItem>();
 
             DateTime now = DateTime.UtcNow;
-
-            // Giữ các bài vừa đăng dưới 15 phút ở trên cùng
-            var brandNewPosts = source
+            var recent = source
                 .Where(p => (now - p.CreatedAt.ToUniversalTime()).TotalMinutes <= 15)
                 .OrderByDescending(p => p.CreatedAt)
                 .ToList();
 
-            // Trộn ngẫu nhiên các bài còn lại kết hợp điểm tương tác
-            var olderPosts = source
+            var others = source
                 .Where(p => (now - p.CreatedAt.ToUniversalTime()).TotalMinutes > 15)
-                .OrderBy(p =>
-                {
-                    double engagementBoost = (p.LikeCount * 0.15) + (p.CommentCount * 0.25);
-                    return _rng.NextDouble() * 10.0 - Math.Min(3.0, engagementBoost);
-                })
+                .OrderBy(p => _rng.NextDouble() * 10.0 - Math.Min(3.0, p.LikeCount * 0.15 + p.CommentCount * 0.25))
                 .ToList();
 
-            var mixed = new List<PostItem>(source.Count);
-            mixed.AddRange(brandNewPosts);
-            mixed.AddRange(olderPosts);
+            var mixed = recent.Concat(others).ToList();
 
-            // Đảm bảo bài đầu tiên sau khi refresh khác với bài đầu tiên trước đó (nếu có >= 2 bài)
-            if (mixed.Count >= 2 && !string.IsNullOrEmpty(_lastTopPostId) && mixed[0].Id == _lastTopPostId)
+            if (mixed.Count >= 2 && mixed[0].Id == _lastTopPostId)
             {
                 int swapIdx = _rng.Next(1, mixed.Count);
                 var temp = mixed[0];
@@ -192,9 +183,7 @@ namespace NT106_GROUP10
                 mixed[swapIdx] = temp;
             }
 
-            if (mixed.Count > 0)
-                _lastTopPostId = mixed[0].Id;
-
+            _lastTopPostId = mixed[0].Id;
             return mixed;
         }
 
@@ -213,7 +202,7 @@ namespace NT106_GROUP10
         private void RenderFriends(List<UserSearchResult> friends)
         {
             flpFriends.SuspendLayout();
-            flpFriends.Controls.Clear();
+            ClearPanelSafely(flpFriends);
 
             if (friends == null || friends.Count == 0)
             {
@@ -242,21 +231,17 @@ namespace NT106_GROUP10
 
         private void RenderStories(List<StoryItem> stories)
         {
-            var rawList = stories ?? new List<StoryItem>();
-
-            var groupedByUser = rawList
+            var groupedByUser = (stories ?? new List<StoryItem>())
                 .GroupBy(s => !string.IsNullOrWhiteSpace(s.UserId)
                     ? s.UserId.Trim().ToLowerInvariant()
                     : (!string.IsNullOrWhiteSpace(s.AuthorName) ? s.AuthorName.Trim().ToLowerInvariant() : s.Id))
                 .OrderByDescending(g => g.Max(x => x.CreatedAt))
                 .ToList();
 
-            _currentStories = groupedByUser
-                .SelectMany(g => g.OrderBy(x => x.CreatedAt))
-                .ToList();
+            _currentStories = groupedByUser.SelectMany(g => g.OrderBy(x => x.CreatedAt)).ToList();
 
             flpStories.SuspendLayout();
-            flpStories.Controls.Clear();
+            ClearPanelSafely(flpStories);
 
             var myStory = new StoryItemControl();
             myStory.StoryUploaded += async () => await ReloadStoriesOnlyAsync();
@@ -265,14 +250,11 @@ namespace NT106_GROUP10
 
             foreach (var group in groupedByUser)
             {
-                var orderedUserStories = group.OrderBy(x => x.CreatedAt).ToList();
-                StoryItem firstStoryToPlay = orderedUserStories.First();
-                StoryItem latestStoryPreview = orderedUserStories.Last();
-
+                var ordered = group.OrderBy(x => x.CreatedAt).ToList();
                 var item = new StoryItemControl();
-                item.StoryClicked += async (_) => await OpenFullStoryViewerAsync(firstStoryToPlay);
+                item.StoryClicked += async (_) => await OpenFullStoryViewerAsync(ordered.First());
                 flpStories.Controls.Add(item);
-                _ = item.BindAsync(latestStoryPreview);
+                _ = item.BindAsync(ordered.Last());
             }
 
             flpStories.ResumeLayout();
@@ -295,9 +277,7 @@ namespace NT106_GROUP10
         private void RenderFeed(List<PostItem> posts)
         {
             flpFeed.SuspendLayout();
-            flpFeed.Controls.Clear();
-
-            flpFeed.Controls.Add(_createPostBox);
+            ClearPanelSafely(flpFeed, _createPostBox);
 
             if (posts != null)
             {

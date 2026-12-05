@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -9,7 +10,8 @@ namespace NT106_GROUP10
     {
         private string _selectedImagePath;
         private string _placeholder = "Bạn đang nghĩ gì thế?";
-        private ComboBox _cboPrivacy;
+        private readonly ComboBox _cboPrivacy;
+        private bool _isPosting = false;
 
         public event Func<Task> PostCreated;
 
@@ -33,12 +35,7 @@ namespace NT106_GROUP10
                 Size = new Size(134, 28),
                 Cursor = Cursors.Hand
             };
-            _cboPrivacy.Items.AddRange(new object[]
-            {
-                "🌐 Công khai",
-                "👥 Bạn bè",
-                "🔒 Chỉ mình tôi"
-            });
+            _cboPrivacy.Items.AddRange(new object[] { "🌐 Công khai", "👥 Bạn bè", "🔒 Chỉ mình tôi" });
             _cboPrivacy.SelectedIndex = 0;
             this.Controls.Add(_cboPrivacy);
 
@@ -46,9 +43,7 @@ namespace NT106_GROUP10
             {
                 int lineY = picPreview.Visible ? 266 : 68;
                 using (var pen = new Pen(ColorTranslator.FromHtml("#E4E6EB"), 1f))
-                {
                     e.Graphics.DrawLine(pen, 16, lineY, this.Width - 16, lineY);
-                }
             };
 
             txtCaption.GotFocus += (s, e) =>
@@ -69,7 +64,7 @@ namespace NT106_GROUP10
             };
 
             btnPickImage.Click += BtnPickImage_Click;
-            btnRemoveImage.Click += (s, e) => ClearSelectedImage();
+            btnRemoveImage.Click += (s, e) => ToggleImagePreview(null);
             btnPost.Click += async (s, e) => await HandlePostAsync();
         }
 
@@ -103,40 +98,39 @@ namespace NT106_GROUP10
             {
                 ofd.Filter = "Hình ảnh (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp";
                 if (ofd.ShowDialog() == DialogResult.OK)
-                {
-                    _selectedImagePath = ofd.FileName;
-                    picPreview.Image = Image.FromFile(_selectedImagePath);
-                    picPreview.Visible = true;
-                    btnRemoveImage.Visible = true;
-
-                    btnPickImage.Top = 276;
-                    btnRemoveImage.Top = 276;
-                    _cboPrivacy.Top = 279;
-                    btnPost.Top = 276;
-                    this.Height = 322;
-                    this.Invalidate();
-                }
+                    ToggleImagePreview(ofd.FileName);
             }
         }
 
-        private void ClearSelectedImage()
+        private void ToggleImagePreview(string filePath)
         {
-            _selectedImagePath = null;
             picPreview.Image?.Dispose();
             picPreview.Image = null;
-            picPreview.Visible = false;
-            btnRemoveImage.Visible = false;
+            _selectedImagePath = filePath;
 
-            btnPickImage.Top = 78;
-            btnRemoveImage.Top = 78;
-            _cboPrivacy.Top = 81;
-            btnPost.Top = 78;
-            this.Height = 124;
+            bool hasImage = !string.IsNullOrEmpty(filePath);
+            if (hasImage)
+            {
+                using (var ms = new MemoryStream(File.ReadAllBytes(filePath)))
+                    picPreview.Image = Image.FromStream(ms);
+            }
+
+            picPreview.Visible = hasImage;
+            btnRemoveImage.Visible = hasImage;
+
+            int barTop = hasImage ? 276 : 78;
+            btnPickImage.Top = barTop;
+            btnRemoveImage.Top = barTop;
+            _cboPrivacy.Top = barTop + 3;
+            btnPost.Top = barTop;
+            this.Height = hasImage ? 322 : 124;
             this.Invalidate();
         }
 
         private async Task HandlePostAsync()
         {
+            if (_isPosting) return;
+
             string caption = txtCaption.Text == _placeholder ? "" : txtCaption.Text.Trim();
             if (string.IsNullOrWhiteSpace(caption) && string.IsNullOrEmpty(_selectedImagePath))
             {
@@ -144,20 +138,21 @@ namespace NT106_GROUP10
                 return;
             }
 
-            btnPost.Enabled = false;
+            _isPosting = true;
             btnPost.Text = "Đang đăng...";
+            btnPost.BackColor = ColorTranslator.FromHtml("#60A5FA");
             try
             {
-                string imageUrl = null;
-                if (!string.IsNullOrEmpty(_selectedImagePath))
-                    imageUrl = await SupabaseHomeService.UploadMediaAsync(_selectedImagePath, "posts");
+                string imageUrl = !string.IsNullOrEmpty(_selectedImagePath)
+                    ? await SupabaseHomeService.UploadMediaAsync(_selectedImagePath, "posts")
+                    : null;
 
                 await SupabaseHomeService.CreatePostAsync(caption, imageUrl, GetSelectedPrivacyCode());
 
                 txtCaption.Text = _placeholder;
                 txtCaption.ForeColor = Color.FromArgb(101, 103, 107);
                 _cboPrivacy.SelectedIndex = 0;
-                ClearSelectedImage();
+                ToggleImagePreview(null);
 
                 if (PostCreated != null) await PostCreated.Invoke();
             }
@@ -167,8 +162,9 @@ namespace NT106_GROUP10
             }
             finally
             {
-                btnPost.Enabled = true;
+                _isPosting = false;
                 btnPost.Text = "Đăng";
+                btnPost.BackColor = ColorTranslator.FromHtml("#0866FF");
             }
         }
     }

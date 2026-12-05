@@ -47,7 +47,7 @@
             this.lblName.AutoEllipsis = true;
             this.lblName.Font = new System.Drawing.Font("Segoe UI", 8F);
             this.lblName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
-            this.lblName.Location = new System.Drawing.Point(0, 66);
+            this.lblName.Location = new System.Drawing.Point(8, 65);
             this.lblName.Name = "lblName";
             this.lblName.Size = new System.Drawing.Size(78, 22);
             this.lblName.TabIndex = 1;

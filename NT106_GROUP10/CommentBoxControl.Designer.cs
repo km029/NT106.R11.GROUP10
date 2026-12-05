@@ -193,7 +193,7 @@
             this.btnModalCommentFocus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
             this.btnModalCommentFocus.Location = new System.Drawing.Point(286, 30);
             this.btnModalCommentFocus.Name = "btnModalCommentFocus";
-            this.btnModalCommentFocus.Size = new System.Drawing.Size(284, 34);
+            this.btnModalCommentFocus.Size = new System.Drawing.Size(281, 34);
             this.btnModalCommentFocus.TabIndex = 2;
             this.btnModalCommentFocus.Text = "💬  Bình luận";
             this.btnModalCommentFocus.UseVisualStyleBackColor = false;
@@ -207,9 +207,9 @@
             this.btnModalLike.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnModalLike.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
             this.btnModalLike.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
-            this.btnModalLike.Location = new System.Drawing.Point(0, 30);
+            this.btnModalLike.Location = new System.Drawing.Point(5, 30);
             this.btnModalLike.Name = "btnModalLike";
-            this.btnModalLike.Size = new System.Drawing.Size(280, 34);
+            this.btnModalLike.Size = new System.Drawing.Size(275, 34);
             this.btnModalLike.TabIndex = 1;
             this.btnModalLike.Text = "👍  Thích";
             this.btnModalLike.UseVisualStyleBackColor = false;
@@ -240,7 +240,7 @@
             this.lblPostCaption.AutoSize = true;
             this.lblPostCaption.Font = new System.Drawing.Font("Segoe UI", 10.5F);
             this.lblPostCaption.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(5)))), ((int)(((byte)(5)))), ((int)(((byte)(5)))));
-            this.lblPostCaption.Location = new System.Drawing.Point(0, 50);
+            this.lblPostCaption.Location = new System.Drawing.Point(3, 45);
             this.lblPostCaption.MaximumSize = new System.Drawing.Size(566, 0);
             this.lblPostCaption.Name = "lblPostCaption";
             this.lblPostCaption.Size = new System.Drawing.Size(114, 19);

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -15,10 +16,10 @@ namespace NT106_GROUP10
         private Panel _pnlEditor;
         private ComboBox _cboEditPrivacy;
         private TextBox _txtEditCaption;
-        private Button _btnChangePhoto;
         private Button _btnRemovePhoto;
         private string _pendingNewImagePath;
         private bool _removeExistingImage;
+        private bool _hasOwnedPostImage = false;
 
         public event Action<PostCardControl> PostRemoved;
         public event Action<PostItem, Action> CommentClicked;
@@ -35,31 +36,39 @@ namespace NT106_GROUP10
             pnlFooter.Paint += (s, e) =>
             {
                 using (var pen = new Pen(ColorTranslator.FromHtml("#CED0D4"), 1f))
-                {
                     e.Graphics.DrawLine(pen, 16, 34, pnlFooter.Width - 16, 34);
-                }
             };
 
-            BuildFullPostEditor();
+            BuildPostEditor();
 
             lblLikeStat.Cursor = Cursors.Hand;
             lblLikeStat.Click += async (s, e) => await ShowLikesListAsync();
-
             lblOptions.Click += LblOptions_Click;
             btnLike.Click += async (s, e) => await HandleLikeClickAsync();
             btnComment.Click += (s, e) => HandleCommentClick();
             lblCommentStat.Click += (s, e) => HandleCommentClick();
         }
 
-        private void BuildFullPostEditor()
+        private Button CreateEditorButton(string text, Color backColor, Color foreColor, Point location, Size size)
         {
-            _pnlEditor = new Panel
+            var btn = new Button
             {
-                BackColor = Color.White,
-                Dock = DockStyle.Top,
-                Height = 142,
-                Visible = false
+                Text = text,
+                BackColor = backColor,
+                ForeColor = foreColor,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Location = location,
+                Size = size
             };
+            btn.FlatAppearance.BorderSize = 0;
+            return btn;
+        }
+
+        private void BuildPostEditor()
+        {
+            _pnlEditor = new Panel { BackColor = Color.White, Dock = DockStyle.Top, Height = 142, Visible = false };
 
             _cboEditPrivacy = new ComboBox
             {
@@ -81,28 +90,20 @@ namespace NT106_GROUP10
                 Size = new Size(526, 62)
             };
 
-            _btnChangePhoto = new Button
-            {
-                Text = "🖼️ Đổi / Thêm ảnh",
-                BackColor = ColorTranslator.FromHtml("#F0F2F5"),
-                ForeColor = ColorTranslator.FromHtml("#16A34A"),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Location = new Point(16, 105),
-                Size = new Size(126, 28)
-            };
-            _btnChangePhoto.FlatAppearance.BorderSize = 0;
-            _btnChangePhoto.Click += (s, e) =>
+            var btnChangePhoto = CreateEditorButton("🖼️ Đổi / Thêm ảnh", ColorTranslator.FromHtml("#F0F2F5"), ColorTranslator.FromHtml("#16A34A"), new Point(16, 105), new Size(126, 28));
+            btnChangePhoto.Click += (s, e) =>
             {
                 using (var ofd = new OpenFileDialog())
                 {
                     ofd.Filter = "Hình ảnh (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp";
                     if (ofd.ShowDialog() == DialogResult.OK)
                     {
+                        DisposeOwnedPostImage();
                         _pendingNewImagePath = ofd.FileName;
                         _removeExistingImage = false;
-                        picPostImage.Image = Image.FromFile(_pendingNewImagePath);
+                        using (var ms = new MemoryStream(File.ReadAllBytes(_pendingNewImagePath)))
+                            picPostImage.Image = Image.FromStream(ms);
+                        _hasOwnedPostImage = true;
                         picPostImage.Visible = true;
                         _btnRemovePhoto.Visible = true;
                         RefreshLayoutAndStats();
@@ -110,20 +111,10 @@ namespace NT106_GROUP10
                 }
             };
 
-            _btnRemovePhoto = new Button
-            {
-                Text = "✕ Xóa ảnh",
-                BackColor = Color.FromArgb(254, 226, 226),
-                ForeColor = Color.FromArgb(220, 38, 38),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Location = new Point(148, 105),
-                Size = new Size(82, 28)
-            };
-            _btnRemovePhoto.FlatAppearance.BorderSize = 0;
+            _btnRemovePhoto = CreateEditorButton("✕ Xóa ảnh", Color.FromArgb(254, 226, 226), Color.FromArgb(220, 38, 38), new Point(148, 105), new Size(82, 28));
             _btnRemovePhoto.Click += (s, e) =>
             {
+                DisposeOwnedPostImage();
                 _pendingNewImagePath = null;
                 _removeExistingImage = true;
                 picPostImage.Image = null;
@@ -132,43 +123,25 @@ namespace NT106_GROUP10
                 RefreshLayoutAndStats();
             };
 
-            var btnSave = new Button
-            {
-                Text = "Lưu thay đổi",
-                BackColor = ColorTranslator.FromHtml("#0866FF"),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Location = new Point(446, 105),
-                Size = new Size(96, 28)
-            };
-            btnSave.FlatAppearance.BorderSize = 0;
+            var btnCancel = CreateEditorButton("Hủy", ColorTranslator.FromHtml("#E4E6EB"), Color.FromArgb(5, 5, 5), new Point(380, 105), new Size(60, 28));
+            btnCancel.Click += async (s, e) => await ExitEditModeAsync();
+
+            var btnSave = CreateEditorButton("Lưu thay đổi", ColorTranslator.FromHtml("#0866FF"), Color.White, new Point(446, 105), new Size(96, 28));
             btnSave.Click += async (s, e) => await SaveEditedPostAsync(btnSave);
 
-            var btnCancel = new Button
-            {
-                Text = "Hủy",
-                BackColor = ColorTranslator.FromHtml("#E4E6EB"),
-                ForeColor = Color.FromArgb(5, 5, 5),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Location = new Point(380, 105),
-                Size = new Size(60, 28)
-            };
-            btnCancel.FlatAppearance.BorderSize = 0;
-            btnCancel.Click += (s, e) => ExitEditMode();
-
-            _pnlEditor.Controls.Add(_cboEditPrivacy);
-            _pnlEditor.Controls.Add(_txtEditCaption);
-            _pnlEditor.Controls.Add(_btnChangePhoto);
-            _pnlEditor.Controls.Add(_btnRemovePhoto);
-            _pnlEditor.Controls.Add(btnSave);
-            _pnlEditor.Controls.Add(btnCancel);
-
+            _pnlEditor.Controls.AddRange(new Control[] { _cboEditPrivacy, _txtEditCaption, btnChangePhoto, _btnRemovePhoto, btnCancel, btnSave });
             this.Controls.Add(_pnlEditor);
             this.Controls.SetChildIndex(_pnlEditor, this.Controls.GetChildIndex(pnlCaption));
+        }
+
+        private void DisposeOwnedPostImage()
+        {
+            if (_hasOwnedPostImage && picPostImage.Image != null)
+            {
+                picPostImage.Image.Dispose();
+                picPostImage.Image = null;
+            }
+            _hasOwnedPostImage = false;
         }
 
         internal async Task BindAsync(PostItem post)
@@ -177,15 +150,20 @@ namespace NT106_GROUP10
             lblAuthorName.Text = post.AuthorName;
             RefreshLayoutAndStats();
 
-            Task<Image> avatarTask = SupabaseHomeService.LoadImageFromUrlAsync(post.AuthorAvatar);
-            Task<Image> postImgTask = string.IsNullOrWhiteSpace(post.ImageUrl)
+            var avatarTask = SupabaseHomeService.LoadImageFromUrlAsync(post.AuthorAvatar);
+            var postImgTask = string.IsNullOrWhiteSpace(post.ImageUrl)
                 ? Task.FromResult<Image>(null)
                 : SupabaseHomeService.LoadImageFromUrlAsync(post.ImageUrl);
             await Task.WhenAll(avatarTask, postImgTask);
 
             if (IsDisposed) return;
             if (avatarTask.Result != null) picAuthorAvatar.Image = avatarTask.Result;
-            if (postImgTask.Result != null) picPostImage.Image = postImgTask.Result;
+            if (postImgTask.Result != null)
+            {
+                DisposeOwnedPostImage();
+                picPostImage.Image = postImgTask.Result;
+                _hasOwnedPostImage = true;
+            }
         }
 
         public void RefreshLayoutAndStats()
@@ -193,13 +171,9 @@ namespace NT106_GROUP10
             if (_post == null || IsDisposed) return;
 
             lblTime.Text = SupabaseHomeService.FormatRelativeTime(_post.CreatedAt)
-                         + "  •  " + SupabaseHomeService.FormatPrivacyBadge(_post.Privacy);
+                         + " • " + SupabaseHomeService.FormatPrivacyBadge(_post.Privacy);
 
-            if (_pnlEditor.Visible)
-            {
-                pnlCaption.Visible = false;
-            }
-            else if (string.IsNullOrWhiteSpace(_post.Caption))
+            if (_pnlEditor.Visible || string.IsNullOrWhiteSpace(_post.Caption))
             {
                 pnlCaption.Visible = false;
                 pnlCaption.Height = 0;
@@ -216,21 +190,12 @@ namespace NT106_GROUP10
                 : !string.IsNullOrWhiteSpace(_post.ImageUrl);
             picPostImage.Visible = hasImage;
 
-            int captionAreaHeight = _pnlEditor.Visible
-                ? _pnlEditor.Height
-                : (pnlCaption.Visible ? pnlCaption.Height : 0);
-
-            this.Height = pnlHeader.Height
-                        + captionAreaHeight
-                        + (hasImage ? picPostImage.Height : 0)
-                        + pnlFooter.Height
-                        + 3;
+            int captionAreaHeight = _pnlEditor.Visible ? _pnlEditor.Height : (pnlCaption.Visible ? pnlCaption.Height : 0);
+            this.Height = pnlHeader.Height + captionAreaHeight + (hasImage ? picPostImage.Height : 0) + pnlFooter.Height + 3;
 
             lblLikeStat.Text = "👍  " + _post.LikeCount;
             btnLike.Text = _post.IsLiked ? "👍  Đã thích" : "👍  Thích";
-            btnLike.ForeColor = _post.IsLiked
-                ? ColorTranslator.FromHtml("#0866FF")
-                : ColorTranslator.FromHtml("#65676B");
+            btnLike.ForeColor = _post.IsLiked ? ColorTranslator.FromHtml("#0866FF") : ColorTranslator.FromHtml("#65676B");
             lblCommentStat.Text = _post.CommentCount + " bình luận";
         }
 
@@ -242,7 +207,7 @@ namespace NT106_GROUP10
                 List<string> likers = await SupabaseHomeService.GetPostLikesAsync(_post.Id);
                 string msg = likers.Count == 0
                     ? "Chưa có ai thích bài viết này."
-                    : string.Join("\n• ", new[] { "" }.Concat(likers)).TrimStart('\n');
+                    : "• " + string.Join("\n• ", likers);
                 MessageBox.Show(msg, $"Những người đã thích ({likers.Count})", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
@@ -254,31 +219,21 @@ namespace NT106_GROUP10
         private void LblOptions_Click(object sender, EventArgs e)
         {
             var menu = new ContextMenuStrip { Font = new Font("Segoe UI", 9.5F) };
+            menu.Closed += (s, args) => BeginInvoke((Action)(() => menu.Dispose()));
 
             if (!string.IsNullOrWhiteSpace(_post.Caption))
-            {
-                var itemCopy = new ToolStripMenuItem("📋  Sao chép nội dung");
-                itemCopy.Click += (s, args) => Clipboard.SetText(_post.Caption);
-                menu.Items.Add(itemCopy);
-            }
+                menu.Items.Add("📋  Sao chép nội dung", null, (s, args) => Clipboard.SetText(_post.Caption));
 
             string currentUserId = SupabaseHomeService.GetCurrentUserId();
             if (string.Equals(_post.UserId, currentUserId, StringComparison.OrdinalIgnoreCase))
             {
-                var itemEdit = new ToolStripMenuItem("✏️  Chỉnh sửa bài viết");
-                itemEdit.Click += (s, args) => EnterEditMode();
-                menu.Items.Add(itemEdit);
-
-                var itemDelete = new ToolStripMenuItem("🗑️  Xóa bài viết");
+                menu.Items.Add("✏️  Chỉnh sửa bài viết", null, (s, args) => EnterEditMode());
+                var itemDelete = menu.Items.Add("🗑️  Xóa bài viết", null, async (s, args) => await HandleDeletePostAsync());
                 itemDelete.ForeColor = Color.FromArgb(220, 38, 38);
-                itemDelete.Click += async (s, args) => await HandleDeletePostAsync();
-                menu.Items.Add(itemDelete);
             }
             else
             {
-                var itemHide = new ToolStripMenuItem("🙈  Ẩn bài viết này");
-                itemHide.Click += (s, args) => PostRemoved?.Invoke(this);
-                menu.Items.Add(itemHide);
+                menu.Items.Add("🙈  Ẩn bài viết này", null, (s, args) => PostRemoved?.Invoke(this));
             }
 
             menu.Show(lblOptions, new Point(0, lblOptions.Height));
@@ -303,16 +258,25 @@ namespace NT106_GROUP10
             _txtEditCaption.Focus();
         }
 
-        private async void ExitEditMode()
+        private async Task ExitEditModeAsync()
         {
             _pnlEditor.Visible = false;
             _pendingNewImagePath = null;
             _removeExistingImage = false;
+            DisposeOwnedPostImage();
 
             if (!string.IsNullOrWhiteSpace(_post.ImageUrl))
             {
-                Image img = await SupabaseHomeService.LoadImageFromUrlAsync(_post.ImageUrl);
-                if (img != null && !IsDisposed) picPostImage.Image = img;
+                try
+                {
+                    Image img = await SupabaseHomeService.LoadImageFromUrlAsync(_post.ImageUrl);
+                    if (img != null && !IsDisposed)
+                    {
+                        picPostImage.Image = img;
+                        _hasOwnedPostImage = true;
+                    }
+                }
+                catch { }
             }
             else
             {
@@ -343,16 +307,14 @@ namespace NT106_GROUP10
             {
                 string finalImageUrl = _removeExistingImage ? null : _post.ImageUrl;
                 if (!string.IsNullOrEmpty(_pendingNewImagePath))
-                {
                     finalImageUrl = await SupabaseHomeService.UploadMediaAsync(_pendingNewImagePath, "posts");
-                }
 
                 await SupabaseHomeService.UpdatePostFullAsync(_post.Id, newCaption, finalImageUrl, newPrivacy);
 
                 _post.Caption = newCaption;
                 _post.ImageUrl = finalImageUrl;
                 _post.Privacy = newPrivacy;
-                ExitEditMode();
+                await ExitEditModeAsync();
             }
             catch (Exception ex)
             {
