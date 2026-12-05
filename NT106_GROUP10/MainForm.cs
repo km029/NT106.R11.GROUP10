@@ -196,14 +196,21 @@ namespace NT106_GROUP10
                 Application.Exit();
         }
 
-        private void Home_Click(object sender, EventArgs e)
+        private async void Home_Click(object sender, EventArgs e)
         {
-            if (_homeControl==null)
+            bool isFirstInit = (_homeControl == null);
+            if (isFirstInit)
             {
                 _homeControl = new HomeControl();
             }
+
             ShowPage(_homeControl);
 
+            // Nếu _homeControl đã tồn tại từ trước (bấm lại Trang chủ), cuộn lên đầu & làm mới/trộn Bảng tin
+            if (!isFirstInit)
+            {
+                await _homeControl.RefreshHomeFeedAsync();
+            }
         }
 
         private void Profile_Click(object sender, EventArgs e)

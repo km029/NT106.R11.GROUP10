@@ -227,7 +227,7 @@
             this.Controls.Add(this.Content);
             this.Controls.Add(this.Menu);
             this.Name = "MainForm";
-            this.Text = "App";
+            this.Text = "BONDA CHATAPP";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.MainForm_FormClosed);
