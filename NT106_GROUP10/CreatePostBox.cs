@@ -19,6 +19,7 @@ namespace NT106_GROUP10
         {
             InitializeComponent();
             this.DoubleBuffered = true;
+            this.AutoScaleMode = AutoScaleMode.Dpi;
 
             UiHelper.StyleCard(this, radius: 12, borderHex: "#CED0D4");
             UiHelper.StyleCard(pnlInputWrap, radius: 18, borderHex: "#F0F2F5");
@@ -30,9 +31,7 @@ namespace NT106_GROUP10
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                 BackColor = ColorTranslator.FromHtml("#E4E6EB"),
                 ForeColor = Color.FromArgb(5, 5, 5),
-                FlatStyle = FlatStyle.Flat,
-                Location = new Point(292, 81),
-                Size = new Size(134, 28),
+                FlatStyle = FlatStyle.Standard,
                 Cursor = Cursors.Hand
             };
             _cboPrivacy.Items.AddRange(new object[] { "🌐 Công khai", "👥 Bạn bè", "🔒 Chỉ mình tôi" });
@@ -41,7 +40,7 @@ namespace NT106_GROUP10
 
             this.Paint += (s, e) =>
             {
-                int lineY = picPreview.Visible ? 266 : 68;
+                int lineY = picPreview.Visible ? picPreview.Bottom + 10 : pnlInputWrap.Bottom + 10;
                 using (var pen = new Pen(ColorTranslator.FromHtml("#E4E6EB"), 1f))
                     e.Graphics.DrawLine(pen, 16, lineY, this.Width - 16, lineY);
             };
@@ -66,6 +65,49 @@ namespace NT106_GROUP10
             btnPickImage.Click += BtnPickImage_Click;
             btnRemoveImage.Click += (s, e) => ToggleImagePreview(null);
             btnPost.Click += async (s, e) => await HandlePostAsync();
+
+            this.Resize += (s, e) => LayoutControls();
+            LayoutControls();
+        }
+
+        private void LayoutControls()
+        {
+            if (IsDisposed || pnlInputWrap == null || _cboPrivacy == null) return;
+
+            int padX = 16;
+            int gap = 8;
+
+            pnlInputWrap.Left = picMyAvatar.Right + 10;
+            pnlInputWrap.Width = Math.Max(180, this.ClientSize.Width - pnlInputWrap.Left - padX);
+
+            picPreview.Left = padX;
+            picPreview.Width = Math.Max(200, this.ClientSize.Width - padX * 2);
+
+            int privacyWidth = TextRenderer.MeasureText("🔒 Chỉ mình tôi", _cboPrivacy.Font).Width + 34;
+            _cboPrivacy.Width = Math.Max(134, privacyWidth);
+
+            int postWidth = Math.Max(96, TextRenderer.MeasureText("Đang đăng...", btnPost.Font).Width + 24);
+            btnPost.Width = postWidth;
+
+            int pickWidth = Math.Max(120, TextRenderer.MeasureText(btnPickImage.Text, btnPickImage.Font).Width + 22);
+            btnPickImage.Width = pickWidth;
+
+            int removeWidth = Math.Max(84, TextRenderer.MeasureText(btnRemoveImage.Text, btnRemoveImage.Font).Width + 18);
+            btnRemoveImage.Width = removeWidth;
+
+            int barTop = picPreview.Visible ? picPreview.Bottom + 20 : pnlInputWrap.Bottom + 20;
+
+            btnPickImage.Location = new Point(padX, barTop);
+            btnRemoveImage.Location = new Point(btnPickImage.Right + gap, barTop);
+
+            btnPost.Location = new Point(this.ClientSize.Width - padX - btnPost.Width, barTop);
+            _cboPrivacy.Location = new Point(
+                btnPost.Left - gap - _cboPrivacy.Width,
+                barTop + (btnPost.Height - _cboPrivacy.Height) / 2
+            );
+
+            this.Height = btnPost.Bottom + 12;
+            this.Invalidate();
         }
 
         private string GetSelectedPrivacyCode()
@@ -117,14 +159,7 @@ namespace NT106_GROUP10
 
             picPreview.Visible = hasImage;
             btnRemoveImage.Visible = hasImage;
-
-            int barTop = hasImage ? 276 : 78;
-            btnPickImage.Top = barTop;
-            btnRemoveImage.Top = barTop;
-            _cboPrivacy.Top = barTop + 3;
-            btnPost.Top = barTop;
-            this.Height = hasImage ? 322 : 124;
-            this.Invalidate();
+            LayoutControls();
         }
 
         private async Task HandlePostAsync()

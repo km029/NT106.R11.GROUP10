@@ -12,6 +12,8 @@ namespace NT106_GROUP10
     {
         private List<StoryItem> _stories = new List<StoryItem>();
         private int _currentIndex = 0;
+        private List<StoryItem> _currentUserStories = new List<StoryItem>();
+        private int _currentUserStoryIndex = 0;
         private int _elapsedMs = 0;
         private int _totalMs = 5000;
         private bool _isPaused = false;
@@ -100,6 +102,34 @@ namespace NT106_GROUP10
                 ?.SetValue(ctrl, true, null);
         }
 
+        private static string GetStoryOwnerKey(StoryItem story)
+        {
+            if (story == null) return "";
+            if (!string.IsNullOrWhiteSpace(story.UserId))
+                return story.UserId.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(story.AuthorName))
+                return story.AuthorName.Trim().ToLowerInvariant();
+            return story.Id ?? "";
+        }
+
+        private void UpdateCurrentUserStorySlice()
+        {
+            if (_currentIndex < 0 || _currentIndex >= _stories.Count)
+            {
+                _currentUserStories = new List<StoryItem>();
+                _currentUserStoryIndex = 0;
+                return;
+            }
+
+            StoryItem active = _stories[_currentIndex];
+            string ownerKey = GetStoryOwnerKey(active);
+
+            _currentUserStories = _stories.FindAll(s => GetStoryOwnerKey(s) == ownerKey);
+
+            int idx = _currentUserStories.FindIndex(s => s.Id == active.Id);
+            _currentUserStoryIndex = idx >= 0 ? idx : 0;
+        }
+
         private void LayoutStage()
         {
             int marginV = 28;
@@ -125,7 +155,7 @@ namespace NT106_GROUP10
 
         private void PnlProgressBar_Paint(object sender, PaintEventArgs e)
         {
-            int count = Math.Max(1, _stories.Count);
+            int count = Math.Max(1, _currentUserStories.Count);
             int gap = 4;
             int totalGap = gap * (count - 1);
             float segWidth = Math.Max(4f, (float)(pnlProgressBar.Width - totalGap) / count);
@@ -138,11 +168,11 @@ namespace NT106_GROUP10
                     float x = i * (segWidth + gap);
                     e.Graphics.FillRectangle(bgBrush, x, 0, segWidth, pnlProgressBar.Height);
 
-                    if (i < _currentIndex)
+                    if (i < _currentUserStoryIndex)
                     {
                         e.Graphics.FillRectangle(fgBrush, x, 0, segWidth, pnlProgressBar.Height);
                     }
-                    else if (i == _currentIndex && _totalMs > 0)
+                    else if (i == _currentUserStoryIndex && _totalMs > 0)
                     {
                         float ratio = Math.Min(1f, Math.Max(0f, (float)_elapsedMs / _totalMs));
                         e.Graphics.FillRectangle(fgBrush, x, 0, segWidth * ratio, pnlProgressBar.Height);
@@ -163,6 +193,7 @@ namespace NT106_GROUP10
 
             int idx = _stories.FindIndex(s => s.Id == selectedStory?.Id);
             _currentIndex = idx >= 0 ? idx : 0;
+            UpdateCurrentUserStorySlice();
 
             this.Visible = true;
             this.BringToFront();
@@ -217,6 +248,7 @@ namespace NT106_GROUP10
             {
                 CleanupMedia();
                 if (_currentIndex < 0 || _currentIndex >= _stories.Count) return;
+                UpdateCurrentUserStorySlice();
 
                 StoryItem story = _stories[_currentIndex];
                 _elapsedMs = 0;
