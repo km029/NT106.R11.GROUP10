@@ -97,8 +97,8 @@
             // pnlInputPill
             // 
             this.pnlInputPill.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
-            this.pnlInputPill.Controls.Add(this.txtComment);
             this.pnlInputPill.Controls.Add(this.btnSend);
+            this.pnlInputPill.Controls.Add(this.txtComment);
             this.pnlInputPill.Location = new System.Drawing.Point(60, 12);
             this.pnlInputPill.Name = "pnlInputPill";
             this.pnlInputPill.Padding = new System.Windows.Forms.Padding(14, 9, 6, 9);
@@ -114,21 +114,20 @@
             this.txtComment.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(5)))), ((int)(((byte)(5)))), ((int)(((byte)(5)))));
             this.txtComment.Location = new System.Drawing.Point(14, 9);
             this.txtComment.Name = "txtComment";
-            this.txtComment.Size = new System.Drawing.Size(482, 18);
+            this.txtComment.Size = new System.Drawing.Size(522, 18);
             this.txtComment.TabIndex = 0;
             // 
             // btnSend
             // 
             this.btnSend.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
             this.btnSend.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnSend.Dock = System.Windows.Forms.DockStyle.Right;
             this.btnSend.FlatAppearance.BorderSize = 0;
             this.btnSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSend.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.btnSend.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(8)))), ((int)(((byte)(102)))), ((int)(((byte)(255)))));
             this.btnSend.Location = new System.Drawing.Point(496, 9);
             this.btnSend.Name = "btnSend";
-            this.btnSend.Size = new System.Drawing.Size(40, 22);
+            this.btnSend.Size = new System.Drawing.Size(40, 29);
             this.btnSend.TabIndex = 1;
             this.btnSend.Text = "➤";
             this.btnSend.UseVisualStyleBackColor = false;

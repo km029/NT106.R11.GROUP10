@@ -242,6 +242,53 @@ namespace NT106_GROUP10
             return SendRequestAsync(HttpMethod.Delete, "/rest/v1/stories?id=eq." + storyId, null, "Lỗi xóa Story");
         }
 
+
+        public static async Task<ToggleLikeResult> GetStoryLikeInfoAsync(string storyId)
+        {
+            string body = await SendRequestAsync(
+                HttpMethod.Post,
+                "/rest/v1/rpc/get_story_like_info",
+                $"{{\"p_story_id\":\"{EscapeJson(storyId)}\"}}",
+                "Lỗi tải lượt tim Story"
+            );
+
+            using (JsonDocument doc = JsonDocument.Parse(body))
+            {
+                JsonElement el = doc.RootElement.ValueKind == JsonValueKind.Array && doc.RootElement.GetArrayLength() > 0
+                    ? doc.RootElement[0]
+                    : doc.RootElement;
+
+                return new ToggleLikeResult
+                {
+                    LikeCount = GetInt(el, "like_count", 0),
+                    IsLiked = GetBool(el, "is_liked")
+                };
+            }
+        }
+
+        public static async Task<ToggleLikeResult> ToggleStoryLikeAsync(string storyId)
+        {
+            string body = await SendRequestAsync(
+                HttpMethod.Post,
+                "/rest/v1/rpc/toggle_story_like",
+                $"{{\"p_story_id\":\"{EscapeJson(storyId)}\"}}",
+                "Lỗi thả tim Story"
+            );
+
+            using (JsonDocument doc = JsonDocument.Parse(body))
+            {
+                JsonElement el = doc.RootElement.ValueKind == JsonValueKind.Array && doc.RootElement.GetArrayLength() > 0
+                    ? doc.RootElement[0]
+                    : doc.RootElement;
+
+                return new ToggleLikeResult
+                {
+                    IsLiked = GetBool(el, "is_liked"),
+                    LikeCount = GetInt(el, "like_count", 0)
+                };
+            }
+        }
+
         // ================= POSTS (FEED) =================
 
         public static async Task<List<PostItem>> GetFeedAsync()

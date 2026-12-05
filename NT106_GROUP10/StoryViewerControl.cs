@@ -16,6 +16,8 @@ namespace NT106_GROUP10
         private int _totalMs = 5000;
         private bool _isPaused = false;
         private bool _isTransitioning = false;
+        private bool _isLiking = false;
+        private bool _isCurrentLiked = false;
         private string _tempVideoFile;
         private EmbeddedVideoPlayer _videoPlayer;
 
@@ -32,11 +34,14 @@ namespace NT106_GROUP10
             EnableDoubleBuffer(pnlCard);
             EnableDoubleBuffer(pnlMediaHost);
             EnableDoubleBuffer(picImage);
+            EnableDoubleBuffer(pnlStoryBottom);
 
             UiHelper.StyleCircularAvatar(picAvatar);
             UiHelper.StyleCard(btnClose, radius: 20, borderHex: "#2D2D2D");
             UiHelper.StyleCard(btnPrev, radius: 22, borderHex: "#373737");
             UiHelper.StyleCard(btnNext, radius: 22, borderHex: "#373737");
+            UiHelper.StyleCard(lblStoryLikes, radius: 17, borderHex: "#3A3A3A");
+            UiHelper.StyleCard(btnLikeStory, radius: 17, borderHex: "#3A3A3A");
 
             _videoPlayer = new EmbeddedVideoPlayer { Dock = DockStyle.Fill };
             pnlVideoHost.Controls.Add(_videoPlayer);
@@ -49,6 +54,7 @@ namespace NT106_GROUP10
             btnNext.Click += async (s, e) => await NavigateStoryAsync(1);
             btnPause.Click += (s, e) => TogglePause();
             btnDelete.Click += async (s, e) => await DeleteCurrentStoryAsync();
+            btnLikeStory.Click += async (s, e) => await ToggleLikeCurrentStoryAsync();
 
             picImage.Click += async (s, e) => await NavigateStoryAsync(1);
             pnlVideoHost.Click += async (s, e) => await NavigateStoryAsync(1);
@@ -109,6 +115,8 @@ namespace NT106_GROUP10
             pnlMediaHost.PerformLayout();
 
             UiHelper.StyleCard(pnlCard, radius: 14, borderHex: "#333333");
+            UiHelper.StyleCard(lblStoryLikes, radius: 17, borderHex: "#3A3A3A");
+            UiHelper.StyleCard(btnLikeStory, radius: 17, borderHex: _isCurrentLiked ? "#8E2E46" : "#3A3A3A");
 
             int midY = pnlCard.Top + (pnlCard.Height - btnPrev.Height) / 2;
             btnPrev.Location = new Point(Math.Max(12, pnlCard.Left - btnPrev.Width - 18), midY);
@@ -213,6 +221,7 @@ namespace NT106_GROUP10
                 StoryItem story = _stories[_currentIndex];
                 _elapsedMs = 0;
                 _isPaused = false;
+                _isCurrentLiked = false;
                 btnPause.Text = "⏸";
 
                 bool isVideo = IsVideoStory(story);
@@ -223,8 +232,17 @@ namespace NT106_GROUP10
                 lblTime.Text = SupabaseHomeService.FormatRelativeTime(story.CreatedAt);
 
                 string myId = SupabaseHomeService.GetCurrentUserId();
-                btnDelete.Visible = !string.IsNullOrEmpty(story.UserId) &&
-                                    string.Equals(story.UserId, myId, StringComparison.OrdinalIgnoreCase);
+                bool isMyStory = !string.IsNullOrEmpty(story.UserId) &&
+                                 string.Equals(story.UserId, myId, StringComparison.OrdinalIgnoreCase);
+
+                btnDelete.Visible = isMyStory;
+                lblStoryLikes.Visible = isMyStory;
+                btnLikeStory.Visible = !isMyStory;
+
+                lblStoryLikes.Text = "❤️ 0 lượt thích";
+                UpdateLikeButtonUi();
+
+                _ = LoadStoryLikeInfoAsync(story.Id);
 
                 btnPrev.Visible = _currentIndex > 0;
                 btnNext.Visible = _stories.Count > 1;
@@ -291,6 +309,54 @@ namespace NT106_GROUP10
                     btnPrev.Enabled = true;
                     btnNext.Enabled = true;
                 }
+            }
+        }
+
+        private async Task LoadStoryLikeInfoAsync(string storyId)
+        {
+            try
+            {
+                var info = await SupabaseHomeService.GetStoryLikeInfoAsync(storyId);
+                if (IsDisposed || _currentIndex < 0 || _currentIndex >= _stories.Count) return;
+                if (_stories[_currentIndex].Id != storyId) return;
+
+                _isCurrentLiked = info.IsLiked;
+                lblStoryLikes.Text = $"❤️ {info.LikeCount} lượt thích";
+                UpdateLikeButtonUi();
+            }
+            catch { }
+        }
+
+        private void UpdateLikeButtonUi()
+        {
+            btnLikeStory.Text = _isCurrentLiked ? "❤️ Đã thích" : "🤍 Thích";
+            btnLikeStory.BackColor = _isCurrentLiked
+                ? Color.FromArgb(72, 24, 36)
+                : Color.FromArgb(36, 36, 36);
+            UiHelper.StyleCard(btnLikeStory, radius: 17, borderHex: _isCurrentLiked ? "#8E2E46" : "#3A3A3A");
+        }
+
+        private async Task ToggleLikeCurrentStoryAsync()
+        {
+            if (_isLiking || _isTransitioning || _currentIndex < 0 || _currentIndex >= _stories.Count) return;
+            _isLiking = true;
+
+            try
+            {
+                StoryItem story = _stories[_currentIndex];
+                var res = await SupabaseHomeService.ToggleStoryLikeAsync(story.Id);
+                if (IsDisposed) return;
+
+                _isCurrentLiked = res.IsLiked;
+                UpdateLikeButtonUi();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Lỗi thả tim Story");
+            }
+            finally
+            {
+                _isLiking = false;
             }
         }
 
