@@ -17,6 +17,9 @@ namespace NT106_GROUP10
         private const string PlaceholderText = "Tìm kiếm";
         private bool _isPlaceholder = true;
 
+        // Phát sinh khi bấm vào một kết quả tìm kiếm.
+        internal event Action<UserSearchResult> UserProfileRequested;
+
         public SearchControl()
         {
             InitializeComponent();
@@ -150,6 +153,8 @@ namespace NT106_GROUP10
                         Width = cardWidth,
                         Margin = new Padding(0, 0, 0, 8)
                     };
+                    UserSearchResult selectedUser = user;
+                    card.UserClicked += clickedUser => UserProfileRequested?.Invoke(selectedUser);
                     card.BindData(user);
                     Kqua.Controls.Add(card);
                 }

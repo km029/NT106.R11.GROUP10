@@ -19,6 +19,9 @@ namespace NT106_GROUP10
         private HomeControl _homeControl;
         private ReelsControl _reelsControl;
         private MessengerControl _messengerControl;
+        private FriendProfileControl _friendProfileControl;
+        private UserControl _pageBeforeFriendProfile;
+        private UserControl _currentPage;
         //Hàm hệ thống hỗ trợ bo tròn góc
         [DllImport("Gdi32.dll", EntryPoint = "CreateRoundRectRgn")]
         private static extern IntPtr CreateRoundRectRgn(
@@ -60,7 +63,60 @@ namespace NT106_GROUP10
             }
             // Đưa trang được chọn lên lớp trên cùng để hiển thị
             page.BringToFront();
+            _currentPage = page;
             Content.ResumeLayout();
+        }
+
+        // Mở trang cá nhân của một người bạn / người dùng được chọn.
+        private void ShowFriendProfile(UserSearchResult friend)
+        {
+            if (friend == null) return;
+
+            // Ghi nhớ trang đang xem để nút "Quay lại" đưa người dùng về đúng chỗ.
+            if (_currentPage != null && _currentPage != _friendProfileControl)
+                _pageBeforeFriendProfile = _currentPage;
+
+            // Tạo mới để luôn load đúng người được chọn.
+            if (_friendProfileControl != null && !_friendProfileControl.IsDisposed)
+            {
+                Content.Controls.Remove(_friendProfileControl);
+                _friendProfileControl.Dispose();
+            }
+
+            _friendProfileControl = new FriendProfileControl();
+            _friendProfileControl.BackRequested += (s, e) => GoBackFromFriendProfile();
+            _friendProfileControl.FriendRemoved += (s, e) => GoBackFromFriendProfile();
+
+            ShowPage(_friendProfileControl);
+            _ = _friendProfileControl.LoadFriendAsync(friend);
+        }
+
+        // Quay lại trang trước khi mở trang cá nhân bạn bè.
+        private async void GoBackFromFriendProfile()
+        {
+            UserControl target = _pageBeforeFriendProfile;
+
+            if (target == null || target.IsDisposed)
+            {
+                if (_profileControl == null)
+                {
+                    _profileControl = new ProfileControl();
+                    _profileControl.FriendProfileRequested += ShowFriendProfile;
+                }
+                target = _profileControl;
+            }
+
+            ShowPage(target);
+
+            // Nếu quay về trang cá nhân của mình thì làm mới danh sách bạn bè.
+            if (target == _profileControl)
+            {
+                try
+                {
+                    await _profileControl.RefreshFriendsAsync();
+                }
+                catch { }
+            }
         }
         private void SelectTab(Button BamNut)
         {
@@ -133,6 +189,7 @@ namespace NT106_GROUP10
         // Hàm dọn dẹp và cập nhật offline lên Supabase
         private async Task DonDepVaDangXuatSupabaseAsync()
         {
+            _friendProfileControl?.Dispose();
             _messengerControl?.Dispose();
             _homeControl?.Dispose();
             _reelsControl?.Dispose();
@@ -202,6 +259,7 @@ namespace NT106_GROUP10
             if (isFirstInit)
             {
                 _homeControl = new HomeControl();
+                _homeControl.FriendProfileRequested += ShowFriendProfile;
             }
 
             ShowPage(_homeControl);
@@ -218,6 +276,7 @@ namespace NT106_GROUP10
             if (_profileControl == null)
             {
                 _profileControl = new ProfileControl();
+                _profileControl.FriendProfileRequested += ShowFriendProfile;
             }
             ShowPage(_profileControl);
             await _profileControl.RefreshFriendsAsync();
@@ -228,6 +287,7 @@ namespace NT106_GROUP10
             if (_search == null)
             {
                 _search = new SearchControl();
+                _search.UserProfileRequested += ShowFriendProfile;
             }
             ShowPage(_search);
         }

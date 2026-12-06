@@ -217,6 +217,12 @@
     <Compile Include="FriendItemControl.Designer.cs">
       <DependentUpon>FriendItemControl.cs</DependentUpon>
     </Compile>
+    <Compile Include="FriendProfileControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="FriendProfileControl.Designer.cs">
+      <DependentUpon>FriendProfileControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="HomeControl.cs">
       <SubType>UserControl</SubType>
     </Compile>

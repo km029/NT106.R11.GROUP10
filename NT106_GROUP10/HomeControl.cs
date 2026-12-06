@@ -18,6 +18,9 @@ namespace NT106_GROUP10
         private string _lastTopPostId = null;
         private static readonly Random _rng = new Random();
 
+        // Phát sinh khi bấm vào một bạn bè ở danh sách bên phải.
+        internal event Action<UserSearchResult> FriendProfileRequested;
+
         public HomeControl()
         {
             InitializeComponent();
@@ -221,6 +224,8 @@ namespace NT106_GROUP10
                 {
                     var card = new FriendItemControl();
                     card.Width = Math.Max(220, flpFriends.ClientSize.Width - 12);
+                    UserSearchResult selectedFriend = f;
+                    card.FriendClicked += clickedFriend => FriendProfileRequested?.Invoke(selectedFriend);
                     flpFriends.Controls.Add(card);
                     _ = card.BindAsync(f);
                 }

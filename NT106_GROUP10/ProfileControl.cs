@@ -23,6 +23,9 @@ namespace NT106_GROUP10
 
         private EditProfileControl editControl;
 
+        // Phát sinh khi bấm vào một người bạn để mở trang cá nhân của họ.
+        internal event Action<UserSearchResult> FriendProfileRequested;
+
         public ProfileControl()
         {
             InitializeComponent();
@@ -373,8 +376,10 @@ namespace NT106_GROUP10
                 Width = cardWidth,
                 Height = 84,
                 Margin = new Padding(3, 4, 3, 4),
-                BackColor = lightBlue
+                BackColor = lightBlue,
+                Cursor = Cursors.Hand
             };
+            UiHelper.AddHoverEffect(card, lightBlue, Color.FromArgb(235, 243, 255));
 
             PictureBox picAvatar = new PictureBox
             {
@@ -406,7 +411,8 @@ namespace NT106_GROUP10
                 ForeColor = dark,
                 Location = new Point(82, 16),
                 Size = new Size(cardWidth - 220, 26),
-                AutoEllipsis = true
+                AutoEllipsis = true,
+                Cursor = Cursors.Hand
             };
 
             Label lblSub = new Label
@@ -417,8 +423,17 @@ namespace NT106_GROUP10
                 ForeColor = isOnline ? Color.FromArgb(22, 163, 74) : muted,
                 Location = new Point(82, 44),
                 Size = new Size(cardWidth - 220, 24),
-                AutoEllipsis = true
+                AutoEllipsis = true,
+                Cursor = Cursors.Hand
             };
+
+            // Bấm vào thẻ / avatar / tên để mở trang cá nhân bạn bè.
+            EventHandler openProfile = (s, e) => FriendProfileRequested?.Invoke(friend);
+            card.Click += openProfile;
+            picAvatar.Click += openProfile;
+            picAvatar.Cursor = Cursors.Hand;
+            lblName.Click += openProfile;
+            lblSub.Click += openProfile;
 
             Button btnUnfriend = new Button
             {

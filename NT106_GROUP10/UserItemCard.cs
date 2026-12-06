@@ -17,6 +17,10 @@ namespace NT106_GROUP10
         private static readonly HttpClient ImageHttp = new HttpClient();
         private UserSearchResult _user;
         public static event Action OnFriendsUpdated;
+
+        // Phát sinh khi bấm vào thẻ kết quả tìm kiếm (không phải nút thao tác).
+        internal event Action<UserSearchResult> UserClicked;
+
         public UserItemCard()
         {
             InitializeComponent();
@@ -25,6 +29,21 @@ namespace NT106_GROUP10
             this.Resize += (s, e) => ApplyRoundedCorners(this, 12);
             ApplyRoundedCorners(this, 12);
             MakeAvatarCircle(picAvatar);
+
+            // Bấm vào thẻ để xem trang cá nhân người đó.
+            EventHandler openProfile = (s, e) =>
+            {
+                if (_user != null)
+                    UserClicked?.Invoke(_user);
+            };
+            this.Cursor = Cursors.Hand;
+            this.Click += openProfile;
+            picAvatar.Cursor = Cursors.Hand;
+            picAvatar.Click += openProfile;
+            lblName.Cursor = Cursors.Hand;
+            lblName.Click += openProfile;
+            lblUsername.Cursor = Cursors.Hand;
+            lblUsername.Click += openProfile;
         }
 
         // Hàm nhận dữ liệu từ SearchControl và đổ lên giao diện
