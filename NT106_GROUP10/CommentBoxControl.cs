@@ -12,6 +12,8 @@ namespace NT106_GROUP10
         private Action _onPostSynced;
         private bool _isTogglingLike = false;
 
+        public event Action CloseRequested;
+
         public CommentBoxControl()
         {
             InitializeComponent();
@@ -60,7 +62,11 @@ namespace NT106_GROUP10
                 }
             };
 
-            btnClose.Click += (s, e) => this.Visible = false;
+            btnClose.Click += (s, e) =>
+            {
+                this.Visible = false;
+                CloseRequested?.Invoke();
+            };
             btnModalLike.Click += async (s, e) => await HandleModalLikeAsync();
             btnModalCommentFocus.Click += (s, e) => txtComment.Focus();
             btnSend.Click += async (s, e) => await SendCommentAsync();
@@ -71,6 +77,89 @@ namespace NT106_GROUP10
                     e.SuppressKeyPress = true;
                     await SendCommentAsync();
                 }
+            };
+        }
+
+        public static void ShowModal(IWin32Window owner, PostItem post, Action onPostSynced)
+        {
+            Form parentForm = owner as Form ?? Control.FromHandle(owner.Handle)?.FindForm();
+            if (parentForm == null) return;
+
+            bool isClosing = false;
+
+            var backdrop = new Form
+            {
+                FormBorderStyle = FormBorderStyle.None,
+                StartPosition = FormStartPosition.Manual,
+                Bounds = parentForm.Bounds,
+                BackColor = Color.Black,
+                Opacity = 0.45,
+                ShowInTaskbar = false
+            };
+
+            var modalForm = new Form
+            {
+                FormBorderStyle = FormBorderStyle.None,
+                StartPosition = FormStartPosition.Manual,
+                ShowInTaskbar = false,
+                KeyPreview = true,
+                BackColor = Color.FromArgb(1, 2, 3),
+                TransparencyKey = Color.FromArgb(1, 2, 3)
+            };
+
+            var commentBox = new CommentBoxControl { Dock = DockStyle.Fill };
+            modalForm.ClientSize = commentBox.Size;
+            modalForm.Location = new Point(
+                parentForm.Left + (parentForm.Width - modalForm.Width) / 2,
+                parentForm.Top + (parentForm.Height - modalForm.Height) / 2
+            );
+            modalForm.Controls.Add(commentBox);
+
+            void CloseModal()
+            {
+                if (isClosing) return;
+                isClosing = true;
+
+                if (!parentForm.IsDisposed)
+                {
+                    parentForm.Enabled = true;
+                    parentForm.Activate();
+                }
+
+                if (!modalForm.IsDisposed)
+                {
+                    modalForm.Close();
+                    modalForm.Dispose();
+                }
+
+                if (!backdrop.IsDisposed)
+                {
+                    backdrop.Close();
+                    backdrop.Dispose();
+                }
+            }
+
+            backdrop.MouseDown += (s, e) => CloseModal();
+            commentBox.CloseRequested += CloseModal;
+            modalForm.FormClosed += (s, e) => CloseModal();
+            modalForm.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Escape)
+                {
+                    e.SuppressKeyPress = true;
+                    CloseModal();
+                }
+            };
+
+            parentForm.Enabled = false;
+
+            backdrop.Show(parentForm);
+            modalForm.Show(backdrop);
+
+            modalForm.Shown += async (s, e) =>
+            {
+                if (!commentBox.IsDisposed)
+                    await commentBox.OpenAsync(post, onPostSynced);
             };
         }
 

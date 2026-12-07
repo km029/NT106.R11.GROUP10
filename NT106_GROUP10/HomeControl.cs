@@ -10,7 +10,6 @@ namespace NT106_GROUP10
     public partial class HomeControl : UserControl
     {
         private readonly CreatePostBox _createPostBox;
-        private readonly CommentBoxControl _commentBox;
         private readonly StoryViewerControl _storyViewer;
         private List<StoryItem> _currentStories = new List<StoryItem>();
         private bool _isLoaded = false;
@@ -46,16 +45,11 @@ namespace NT106_GROUP10
             _createPostBox.PostCreated += async () => await ReloadFeedOnlyAsync();
             flpFeed.Controls.Add(_createPostBox);
 
-            _commentBox = new CommentBoxControl { Visible = false };
-            this.Controls.Add(_commentBox);
-
             _storyViewer = new StoryViewerControl { Visible = false, Dock = DockStyle.Fill };
             _storyViewer.StoryDeleted += async () => await ReloadStoriesOnlyAsync();
 
             flpFeed.Resize += (s, e) => CenterFeedPosts();
-            this.Resize += (s, e) => CenterCommentBox();
             CenterFeedPosts();
-            CenterCommentBox();
 
             this.ParentChanged += async (s, e) => await TriggerInitialLoadAsync();
             this.VisibleChanged += async (s, e) => await TriggerInitialLoadAsync();
@@ -77,15 +71,6 @@ namespace NT106_GROUP10
             }
         }
 
-        private void CenterCommentBox()
-        {
-            if (_commentBox == null) return;
-            _commentBox.Location = new Point(
-                Math.Max(0, (this.ClientSize.Width - _commentBox.Width) / 2),
-                Math.Max(0, (this.ClientSize.Height - _commentBox.Height) / 2)
-            );
-        }
-
         private void HomeControl_Load(object sender, EventArgs e)
         {
         }
@@ -94,9 +79,6 @@ namespace NT106_GROUP10
         {
             if (_storyViewer != null && _storyViewer.Visible)
                 _storyViewer.CloseViewer();
-
-            if (_commentBox != null && _commentBox.Visible)
-                _commentBox.Visible = false;
 
             ScrollFeedToTop();
             await ReloadAllAsync(shuffleFeed: true);
@@ -297,10 +279,9 @@ namespace NT106_GROUP10
                         flpFeed.Controls.Remove(removedCard);
                         removedCard.Dispose();
                     };
-                    card.CommentClicked += async (postItem, syncCardUi) =>
+                    card.CommentClicked += (postItem, syncCardUi) =>
                     {
-                        CenterCommentBox();
-                        await _commentBox.OpenAsync(postItem, syncCardUi);
+                        CommentBoxControl.ShowModal(this.FindForm(), postItem, syncCardUi);
                     };
                     flpFeed.Controls.Add(card);
                     _ = card.BindAsync(p);

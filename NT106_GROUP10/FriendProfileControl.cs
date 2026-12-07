@@ -19,7 +19,6 @@ namespace NT106_GROUP10
 
         private UserSearchResult _user;
         private bool _loadingPosts;
-        private CommentBoxControl _commentBox;
 
         // Phát sinh khi người dùng bấm nút "Quay lại".
         internal event EventHandler BackRequested;
@@ -66,7 +65,6 @@ namespace NT106_GROUP10
 
         private void FriendProfileControl_Resize(object sender, EventArgs e)
         {
-            CenterCommentBox();
         }
 
         private void ResizeHeader()
@@ -181,9 +179,9 @@ namespace NT106_GROUP10
                             UpdateStats(flpPosts.Controls.OfType<PostCardControl>().Count());
                         };
 
-                        postCard.CommentClicked += async (postItem, syncCardUi) =>
+                        postCard.CommentClicked += (postItem, syncCardUi) =>
                         {
-                            await OpenCommentBoxAsync(postItem, syncCardUi);
+                            CommentBoxControl.ShowModal(this.FindForm(), postItem, syncCardUi);
                         };
 
                         flpPosts.Controls.Add(postCard);
@@ -385,32 +383,6 @@ namespace NT106_GROUP10
                 if (!btnAction.IsDisposed)
                     btnAction.Enabled = true;
             }
-        }
-
-        // =========================
-        // BÌNH LUẬN
-        // =========================
-
-        private async Task OpenCommentBoxAsync(PostItem post, Action onPostSynced)
-        {
-            if (_commentBox == null)
-            {
-                _commentBox = new CommentBoxControl { Visible = false };
-                this.Controls.Add(_commentBox);
-                _commentBox.BringToFront();
-            }
-
-            CenterCommentBox();
-            await _commentBox.OpenAsync(post, onPostSynced);
-        }
-
-        private void CenterCommentBox()
-        {
-            if (_commentBox == null) return;
-
-            _commentBox.Location = new Point(
-                Math.Max(0, (this.ClientSize.Width - _commentBox.Width) / 2),
-                Math.Max(0, (this.ClientSize.Height - _commentBox.Height) / 2));
         }
 
         // =========================
