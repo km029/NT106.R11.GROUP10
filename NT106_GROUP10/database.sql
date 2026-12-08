@@ -142,3 +142,44 @@ GRANT EXECUTE ON FUNCTION public.search_users(text) TO authenticated;
 
 -- Yêu cầu PostgREST làm mới bộ nhớ đệm Schema để nhận diện ngay hàm RPC mới tạo mà không bị lỗi 404
 NOTIFY pgrst, 'reload schema';
+-- =============================
+-- DIRECT MESSAGES (TIN NH?N 1-1)
+-- =============================
+CREATE TABLE IF NOT EXISTS public.direct_messages (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    sender_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    receiver_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    content text NOT NULL,
+    is_read boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT direct_messages_no_self CHECK (sender_id <> receiver_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_direct_messages_sender_receiver_created
+ON public.direct_messages (sender_id, receiver_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_direct_messages_receiver_created
+ON public.direct_messages (receiver_id, created_at DESC);
+
+ALTER TABLE public.direct_messages ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS \"Users can view their own direct messages\" ON public.direct_messages;
+CREATE POLICY \"Users can view their own direct messages\"
+ON public.direct_messages FOR SELECT
+TO authenticated
+USING (auth.uid() = sender_id OR auth.uid() = receiver_id);
+
+DROP POLICY IF EXISTS \"Users can send direct messages\" ON public.direct_messages;
+CREATE POLICY \"Users can send direct messages\"
+ON public.direct_messages FOR INSERT
+TO authenticated
+WITH CHECK (auth.uid() = sender_id);
+
+DROP POLICY IF EXISTS \"Users can update received messages\" ON public.direct_messages;
+CREATE POLICY \"Users can update received messages\"
+ON public.direct_messages FOR UPDATE
+TO authenticated
+USING (auth.uid() = receiver_id);
+
+GRANT SELECT, INSERT, UPDATE ON public.direct_messages TO authenticated;
+NOTIFY pgrst, 'reload schema';
