@@ -15,6 +15,7 @@ namespace NT106_GROUP10
     internal static class SupabaseAuthService
     {
         private const string AvatarBucket = "avatars";
+        internal const string DefaultAvatarUrl = "https://lsrfjfimhjyvxcswdvai.supabase.co/storage/v1/object/public/avatars/Avatar_Default_145px.png";
 
         private static readonly HttpClient Http = new HttpClient
         {
@@ -107,7 +108,13 @@ namespace NT106_GROUP10
             {
                 email = email,
                 password = password,
-                data = new { username = username }
+                data = new
+                {
+                    username = username,
+                    avatar_url = DefaultAvatarUrl
+
+                }
+
             });
 
             using (var request = new HttpRequestMessage(HttpMethod.Post, url))
@@ -257,7 +264,13 @@ namespace NT106_GROUP10
 
                     string body = await response.Content.ReadAsStringAsync();
                     JArray arr = JArray.Parse(body);
-                    return arr.FirstOrDefault() as JObject;
+                    JObject profile = arr.FirstOrDefault() as JObject;
+                    if (profile != null && string.IsNullOrWhiteSpace((string)profile["avatar_url"]))
+                    {
+                        profile["avatar_url"] = DefaultAvatarUrl;
+                        _ = UpdateProfileAsync(null, null, DefaultAvatarUrl);
+                    }
+                    return profile;
                 }
             }
         }
