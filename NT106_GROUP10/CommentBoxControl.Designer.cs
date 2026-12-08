@@ -20,8 +20,8 @@
             this.lblTitle = new System.Windows.Forms.Label();
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.pnlInputPill = new System.Windows.Forms.Panel();
-            this.txtComment = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
+            this.txtComment = new System.Windows.Forms.TextBox();
             this.picMyAvatar = new System.Windows.Forms.PictureBox();
             this.flpBody = new System.Windows.Forms.FlowLayoutPanel();
             this.pnlPostPreview = new System.Windows.Forms.Panel();
@@ -105,18 +105,6 @@
             this.pnlInputPill.Size = new System.Drawing.Size(542, 40);
             this.pnlInputPill.TabIndex = 0;
             // 
-            // txtComment
-            // 
-            this.txtComment.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
-            this.txtComment.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.txtComment.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.txtComment.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.txtComment.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(5)))), ((int)(((byte)(5)))), ((int)(((byte)(5)))));
-            this.txtComment.Location = new System.Drawing.Point(14, 9);
-            this.txtComment.Name = "txtComment";
-            this.txtComment.Size = new System.Drawing.Size(522, 18);
-            this.txtComment.TabIndex = 0;
-            // 
             // btnSend
             // 
             this.btnSend.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
@@ -131,6 +119,18 @@
             this.btnSend.TabIndex = 1;
             this.btnSend.Text = "➤";
             this.btnSend.UseVisualStyleBackColor = false;
+            // 
+            // txtComment
+            // 
+            this.txtComment.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
+            this.txtComment.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtComment.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtComment.Font = new System.Drawing.Font("Segoe UI", 10F);
+            this.txtComment.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(5)))), ((int)(((byte)(5)))), ((int)(((byte)(5)))));
+            this.txtComment.Location = new System.Drawing.Point(14, 9);
+            this.txtComment.Name = "txtComment";
+            this.txtComment.Size = new System.Drawing.Size(522, 18);
+            this.txtComment.TabIndex = 0;
             // 
             // picMyAvatar
             // 
