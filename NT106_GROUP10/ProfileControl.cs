@@ -56,8 +56,12 @@ namespace NT106_GROUP10
         }
         private void BindEvents()
         {
+            EditProfile.Click -= EditProfile_Click;
             EditProfile.Click += EditProfile_Click;
+
+            ChangeAvatar.Click -= ChangeAvatar_Click;
             ChangeAvatar.Click += ChangeAvatar_Click;
+
         }
 
         // =========================
