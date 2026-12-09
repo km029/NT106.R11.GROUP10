@@ -33,6 +33,7 @@
             this.flpConversations = new System.Windows.Forms.FlowLayoutPanel();
             this.lblEmptyList = new System.Windows.Forms.Label();
             this.pnlSearchHost = new System.Windows.Forms.Panel();
+            this.lblStatus = new System.Windows.Forms.Label();
             this.pnlSearch = new System.Windows.Forms.Panel();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.pnlHeader = new System.Windows.Forms.Panel();
@@ -41,6 +42,7 @@
             this.lblTitle = new System.Windows.Forms.Label();
             this.cmsSidebar = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.mnuArchiveView = new System.Windows.Forms.ToolStripMenuItem();
+            this.Delay = new System.Windows.Forms.Timer(this.components);
             this.pnlListHost.SuspendLayout();
             this.pnlSearchHost.SuspendLayout();
             this.pnlSearch.SuspendLayout();
@@ -54,10 +56,10 @@
             this.pnlListHost.Controls.Add(this.flpConversations);
             this.pnlListHost.Controls.Add(this.lblEmptyList);
             this.pnlListHost.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlListHost.Location = new System.Drawing.Point(0, 152);
+            this.pnlListHost.Location = new System.Drawing.Point(0, 176);
             this.pnlListHost.Name = "pnlListHost";
             this.pnlListHost.Padding = new System.Windows.Forms.Padding(8, 0, 8, 8);
-            this.pnlListHost.Size = new System.Drawing.Size(380, 651);
+            this.pnlListHost.Size = new System.Drawing.Size(380, 627);
             this.pnlListHost.TabIndex = 2;
             // 
             // flpConversations
@@ -69,7 +71,7 @@
             this.flpConversations.Location = new System.Drawing.Point(8, 0);
             this.flpConversations.Name = "flpConversations";
             this.flpConversations.Padding = new System.Windows.Forms.Padding(0, 4, 0, 4);
-            this.flpConversations.Size = new System.Drawing.Size(364, 643);
+            this.flpConversations.Size = new System.Drawing.Size(364, 619);
             this.flpConversations.TabIndex = 0;
             this.flpConversations.WrapContents = false;
             // 
@@ -82,7 +84,7 @@
             this.lblEmptyList.Location = new System.Drawing.Point(8, 0);
             this.lblEmptyList.Name = "lblEmptyList";
             this.lblEmptyList.Padding = new System.Windows.Forms.Padding(10, 14, 10, 0);
-            this.lblEmptyList.Size = new System.Drawing.Size(364, 643);
+            this.lblEmptyList.Size = new System.Drawing.Size(364, 619);
             this.lblEmptyList.TabIndex = 1;
             this.lblEmptyList.Text = "Không tìm thấy đoạn chat nào.";
             this.lblEmptyList.Visible = false;
@@ -90,19 +92,30 @@
             // pnlSearchHost
             // 
             this.pnlSearchHost.BackColor = System.Drawing.Color.White;
+            this.pnlSearchHost.Controls.Add(this.lblStatus);
             this.pnlSearchHost.Controls.Add(this.pnlSearch);
             this.pnlSearchHost.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlSearchHost.Location = new System.Drawing.Point(0, 96);
             this.pnlSearchHost.Name = "pnlSearchHost";
-            this.pnlSearchHost.Padding = new System.Windows.Forms.Padding(16, 0, 16, 12);
-            this.pnlSearchHost.Size = new System.Drawing.Size(380, 56);
+            this.pnlSearchHost.Padding = new System.Windows.Forms.Padding(16, 0, 16, 6);
+            this.pnlSearchHost.Size = new System.Drawing.Size(380, 80);
             this.pnlSearchHost.TabIndex = 1;
+            // 
+            // lblStatus
+            // 
+            this.lblStatus.AutoSize = true;
+            this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Italic);
+            this.lblStatus.ForeColor = System.Drawing.Color.Gray;
+            this.lblStatus.Location = new System.Drawing.Point(18, 50);
+            this.lblStatus.Name = "lblStatus";
+            this.lblStatus.Size = new System.Drawing.Size(0, 15);
+            this.lblStatus.TabIndex = 1;
             // 
             // pnlSearch
             // 
             this.pnlSearch.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
             this.pnlSearch.Controls.Add(this.txtSearch);
-            this.pnlSearch.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlSearch.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlSearch.Location = new System.Drawing.Point(16, 0);
             this.pnlSearch.Name = "pnlSearch";
             this.pnlSearch.Padding = new System.Windows.Forms.Padding(14, 9, 14, 7);
@@ -115,15 +128,20 @@
             this.txtSearch.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.txtSearch.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtSearch.Font = new System.Drawing.Font("Segoe UI", 9.75F);
-            this.txtSearch.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(101)))), ((int)(((byte)(103)))), ((int)(((byte)(107)))));
+            this.txtSearch.ForeColor = System.Drawing.Color.Gray;
             this.txtSearch.Location = new System.Drawing.Point(14, 9);
             this.txtSearch.Name = "txtSearch";
             this.txtSearch.Size = new System.Drawing.Size(320, 18);
             this.txtSearch.TabIndex = 0;
-            this.txtSearch.Text = "Tìm kiếm trên Messenger";
+            this.txtSearch.Text = "Tìm kiếm";
             this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
             this.txtSearch.Enter += new System.EventHandler(this.txtSearch_Enter);
             this.txtSearch.Leave += new System.EventHandler(this.txtSearch_Leave);
+            // 
+            // Delay
+            // 
+            this.Delay.Interval = 500;
+            this.Delay.Tick += new System.EventHandler(this.DebounceTimer_Tick);
             // 
             // pnlHeader
             // 
@@ -226,5 +244,7 @@
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.ContextMenuStrip cmsSidebar;
         private System.Windows.Forms.ToolStripMenuItem mnuArchiveView;
+        private System.Windows.Forms.Label lblStatus;
+        private System.Windows.Forms.Timer Delay;
     }
 }

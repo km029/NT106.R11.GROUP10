@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace NT106_GROUP10
@@ -8,14 +9,15 @@ namespace NT106_GROUP10
     // Cột trái Messenger: tiêu đề, ô tìm kiếm, nút menu (lưu trữ), danh sách đoạn chat.
     public partial class MessengerSidebarControl : UserControl
     {
-        private const string SearchPlaceholder = "Tìm kiếm trên Messenger";
+        private const string PlaceholderText = "Tìm kiếm";
+        private bool _isPlaceholder = true;
 
         internal event EventHandler SearchTextChanged;
         internal event EventHandler ArchiveToggled;
 
         internal FlowLayoutPanel Conversations { get { return flpConversations; } }
 
-        // Tỉ lệ phóng to thực tế của nội dung sidebar (do AutoScaleMode.Font + DPI).
+        // Tỉ lệ phóng to thực tế của nội dung sidebar (dùng khi cần tính layout).
         // lblTitle được đặt ở x = 16 trong Designer nên có thể dùng làm mốc đo.
         internal float DesignScale
         {
@@ -30,8 +32,9 @@ namespace NT106_GROUP10
         {
             get
             {
+                if (_isPlaceholder) return "";
                 string text = txtSearch.Text ?? "";
-                return string.Equals(text, SearchPlaceholder, StringComparison.Ordinal) ? "" : text;
+                return string.Equals(text, PlaceholderText, StringComparison.Ordinal) ? "" : text.Trim();
             }
         }
 
@@ -40,9 +43,16 @@ namespace NT106_GROUP10
             InitializeComponent();
             this.DoubleBuffered = true;
 
-            txtSearch.Text = SearchPlaceholder;
-            txtSearch.ForeColor = ColorTranslator.FromHtml("#65676B");
+            _isPlaceholder = true;
 
+            // Đồng bộ chữ gợi ý và màu sắc ngay khi khởi tạo (giống SearchControl).
+            txtSearch.Text = PlaceholderText;
+            txtSearch.ForeColor = Color.Gray;
+
+            // Bo tròn 4 góc thanh tìm kiếm ngay khi khởi tạo.
+            ApplyRoundedRegion(pnlSearch, 18);
+
+            // Cập nhật lại vùng bo góc thanh tìm kiếm khi kích thước thay đổi.
             pnlSearch.Resize += (s, e) => ApplyRoundedRegion(pnlSearch, 18);
             btnMenu.Resize += (s, e) => ApplyRoundedRegion(btnMenu, 12);
             this.HandleCreated += (s, e) =>
@@ -52,27 +62,85 @@ namespace NT106_GROUP10
             };
         }
 
+        // Xóa chữ gợi ý màu xám khi người dùng bấm vào ô tìm kiếm.
         private void txtSearch_Enter(object sender, EventArgs e)
         {
-            if (string.Equals(txtSearch.Text, SearchPlaceholder, StringComparison.Ordinal))
+            if (_isPlaceholder || txtSearch.Text == PlaceholderText)
             {
+                _isPlaceholder = false;
                 txtSearch.Text = "";
-                txtSearch.ForeColor = ColorTranslator.FromHtml("#050505");
+                txtSearch.ForeColor = Color.Black;
             }
         }
 
+        // Khôi phục chữ gợi ý nếu người dùng rời khỏi ô tìm kiếm mà chưa nhập gì.
         private void txtSearch_Leave(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtSearch.Text))
             {
-                txtSearch.Text = SearchPlaceholder;
-                txtSearch.ForeColor = ColorTranslator.FromHtml("#65676B");
+                _isPlaceholder = true;
+                txtSearch.Text = PlaceholderText;
+                txtSearch.ForeColor = Color.Gray;
             }
         }
 
+        private int _searchVersion;
+
+        // Đặt lại đồng hồ đếm 500ms mỗi khi người dùng gõ phím mới (giống SearchControl).
         private void txtSearch_TextChanged(object sender, EventArgs e)
         {
+            if (_isPlaceholder)
+                return;
+
+            Delay.Stop();
+            _searchVersion++; // hủy phiên tìm kiếm đang chờ
+
+            if (string.IsNullOrWhiteSpace(txtSearch.Text))
+            {
+                SetStatus("");
+                SearchTextChanged?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            SetStatus("Đang gõ...");
+            Delay.Start();
+        }
+
+        // Gửi yêu cầu tìm kiếm sau khi người dùng ngừng gõ đủ 500ms.
+        private async void DebounceTimer_Tick(object sender, EventArgs e)
+        {
+            Delay.Stop();
+            await PerformSearchAsync();
+        }
+
+        // Lọc danh sách bạn bè/đoạn chat theo từ khóa (local, không gọi Supabase).
+        private async Task PerformSearchAsync()
+        {
+            if (_isPlaceholder)
+                return;
+
+            string keyword = (txtSearch.Text ?? "").Trim();
+            if (string.IsNullOrEmpty(keyword) || txtSearch.ForeColor == Color.Gray)
+                return;
+
+            int version = ++_searchVersion;
+            SetStatus("Đang tìm kiếm...");
+
+            // Cho UI kịp hiển thị trạng thái "Đang tìm kiếm..." rồi mới lọc.
+            await Task.Delay(350);
+            if (version != _searchVersion) return;
+            if (_isPlaceholder) return;
+
+            string current = (txtSearch.Text ?? "").Trim();
+            if (!string.Equals(current, keyword, StringComparison.Ordinal)) return;
+
             SearchTextChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        internal void SetStatus(string text)
+        {
+            if (lblStatus == null) return;
+            lblStatus.Text = text ?? "";
         }
 
         private void btnMenu_Click(object sender, EventArgs e)
