@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -203,6 +203,36 @@ namespace NT106_GROUP10
             }
 
             return map;
+        }
+
+        // Xóa toàn bộ đoạn chat 1-1 giữa user hiện tại và friendId.
+        internal static async Task DeleteConversationAsync(string friendId)
+        {
+            string currentUserId = SupabaseHomeService.GetCurrentUserId();
+            if (string.IsNullOrWhiteSpace(currentUserId) || string.IsNullOrWhiteSpace(friendId) || string.IsNullOrWhiteSpace(SupabaseAuthService.AccessToken))
+                throw new Exception("Phiên đăng nhập không hợp lệ.");
+
+            string filter =
+                "or=(and(sender_id.eq." + currentUserId + ",receiver_id.eq." + friendId + ")," +
+                "and(sender_id.eq." + friendId + ",receiver_id.eq." + currentUserId + "))";
+
+            string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/direct_messages?" + filter;
+
+            using (var request = new HttpRequestMessage(HttpMethod.Delete, url))
+            {
+                request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
+                request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
+                request.Headers.Add("Prefer", "return=minimal");
+
+                using (HttpResponseMessage response = await Http.SendAsync(request))
+                {
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        string body = await response.Content.ReadAsStringAsync();
+                        throw new Exception("Không thể xóa đoạn chat (HTTP " + (int)response.StatusCode + "): " + body);
+                    }
+                }
+            }
         }
     }
 }

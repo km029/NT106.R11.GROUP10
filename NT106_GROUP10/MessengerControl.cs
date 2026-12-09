@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -9,171 +8,110 @@ using System.Windows.Forms;
 namespace NT106_GROUP10
 {
     // Màn hình tin nhắn 1-1 kiểu Messenger/Facebook (UserControl).
+    // Giao diện nằm trong các Designer của control con, file này chỉ xử lý logic.
     public partial class MessengerControl : UserControl
     {
         private readonly List<UserSearchResult> _friends = new List<UserSearchResult>();
         private Dictionary<string, ConversationSummary> _summaries = new Dictionary<string, ConversationSummary>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _archivedFriendIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private UserSearchResult _selectedFriend;
         private bool _loadingFriends;
         private bool _loadingMessages;
         private string _lastRenderedSignature = "";
-        private const string SearchPlaceholder = "Tìm kiếm trên Messenger";
-
-        private Panel _pnlMessagePill;
+        private string _lastListSignature = "";
+        private bool _showArchived;
 
         public MessengerControl()
         {
             InitializeComponent();
             this.DoubleBuffered = true;
-            BuildComposerPill();
-            ApplyMessengerStyle();
 
-            flpConversations.FlowDirection = FlowDirection.TopDown;
-            flpConversations.WrapContents = false;
-            flpConversations.AutoScroll = true;
+            sidebar.SearchTextChanged += (s, e) => RefreshConversationFilter();
+            sidebar.ArchiveToggled += (s, e) => ToggleArchiveMode();
+            sidebar.Conversations.SizeChanged += (s, e) => ResizeConversationItems();
 
-            flpMessages.FlowDirection = FlowDirection.TopDown;
-            flpMessages.WrapContents = false;
-            flpMessages.AutoScroll = true;
+            chatHeaderControl.MenuClicked += (s, e) => ShowChatMenu();
+
+            composerControl.SendClicked += async (s, e) => await SendCurrentMessageAsync();
+            composerControl.LikeClicked += async (s, e) => await SendLikeAsync();
+
             flpMessages.SizeChanged += (s, e) => ResizeMessageBubbles();
-            flpConversations.SizeChanged += (s, e) => ResizeConversationItems();
 
-            pnlSearch.SizeChanged += (s, e) => ApplyRoundedRegion(pnlSearch, 18, ColorTranslator.FromHtml("#F0F2F5"));
-            pnlComposer.SizeChanged += (s, e) => LayoutComposerControls();
+            emptyChatControl.SetContent("Đoạn chat của bạn", "Chọn một đoạn chat để bắt đầu nhắn tin.");
+            chatHeaderControl.SetNoChat();
+            sidebar.SetArchiveMode(false);
 
-            UpdateChatHeader(null);
+            // Khi chưa chọn đoạn chat thì khung bên phải chỉ hiện màn hình trống,
+            // không hiện header/composer (giống Messenger web).
+            SetChatAreaVisible(false);
+
+            ApplyDpiLayout();
+            this.Resize += (s, e) => ApplyDpiLayout();
         }
 
-        private void BuildComposerPill()
+        // Sidebar cố định 380px trong Designer nhưng nội dung bên trong lại được
+        // WinForms tự phóng to theo DPI (AutoScaleMode.Font). Nếu không phóng to
+        // luôn bề rộng sidebar thì nội dung bị dồn/lệch và tràn ra ngoài.
+        private void ApplyDpiLayout()
         {
-            if (_pnlMessagePill != null) return;
+            if (splitContainer == null) return;
+            if (splitContainer.Width <= 0) return;
 
-            _pnlMessagePill = new Panel
-            {
-                BackColor = ColorTranslator.FromHtml("#F0F2F5"),
-                Cursor = Cursors.IBeam
-            };
-
-            pnlComposer.Controls.Remove(txtMessage);
-            txtMessage.Parent = _pnlMessagePill;
-            txtMessage.Dock = DockStyle.None;
-            txtMessage.Multiline = false;
-            txtMessage.AutoSize = false;
-            txtMessage.BorderStyle = BorderStyle.None;
-            txtMessage.BackColor = ColorTranslator.FromHtml("#F0F2F5");
-            txtMessage.ForeColor = ColorTranslator.FromHtml("#050505");
-            txtMessage.Font = new Font("Segoe UI", 10.5F);
-
-            _pnlMessagePill.Click += (s, e) => txtMessage.Focus();
-            _pnlMessagePill.Controls.Add(txtMessage);
-            pnlComposer.Controls.Add(_pnlMessagePill);
-            LayoutComposerControls();
-        }
-
-        private void LayoutComposerControls()
-        {
-            if (pnlComposer == null || _pnlMessagePill == null) return;
-
-            int padX = 16;
-            int gap = 8;
-            int sendW = 78;
-            int likeW = 38;
-            int boxH = 44;
-            int topY = Math.Max(10, (pnlComposer.Height - boxH) / 2);
-
-            btnSend.Size = new Size(sendW, boxH);
-            btnSend.Location = new Point(Math.Max(padX, pnlComposer.Width - padX - sendW), topY);
-
-            btnLike.Size = new Size(likeW, boxH);
-            btnLike.Location = new Point(Math.Max(padX, btnSend.Left - gap - likeW), topY);
-
-            int pillW = Math.Max(120, btnLike.Left - gap - padX);
-            _pnlMessagePill.Size = new Size(pillW, boxH);
-            _pnlMessagePill.Location = new Point(padX, topY);
-
-            txtMessage.Location = new Point(16, 10);
-            txtMessage.Size = new Size(Math.Max(60, pillW - 32), 24);
-
-            ApplyRoundedRegion(_pnlMessagePill, 20, ColorTranslator.FromHtml("#F0F2F5"));
-            ApplyRoundedRegion(btnSend, 10, ColorTranslator.FromHtml("#0084FF"));
-            ApplyRoundedRegion(btnLike, 20, ColorTranslator.FromHtml("#F0F2F5"));
-        }
-
-        private void ApplyMessengerStyle()
-        {
-            Color surfaceBg = ColorTranslator.FromHtml("#F4F6F9");
-            Color pillBg = ColorTranslator.FromHtml("#F0F2F5");
-            Color messengerBlue = ColorTranslator.FromHtml("#0084FF");
-
-            this.BackColor = surfaceBg;
-            pnlRoot.BackColor = surfaceBg;
-            pnlLeft.BackColor = Color.White;
-            pnlRight.BackColor = Color.White;
-            pnlLeftHeader.BackColor = Color.White;
-            pnlSearch.BackColor = pillBg;
-            pnlChatHeader.BackColor = Color.White;
-            pnlComposer.BackColor = Color.White;
-            flpConversations.BackColor = Color.White;
-            flpMessages.BackColor = Color.White;
-            pnlEmptyChat.BackColor = surfaceBg;
-
-            UiHelper.StyleCircularAvatar(picChatAvatar);
-
-            txtSearch.BorderStyle = BorderStyle.None;
-            txtSearch.BackColor = pillBg;
-            txtSearch.Font = new Font("Segoe UI", 9.5F);
-            txtSearch.Text = SearchPlaceholder;
-            txtSearch.ForeColor = ColorTranslator.FromHtml("#65676B");
-
-            txtMessage.Text = "";
-
-            btnSend.FlatStyle = FlatStyle.Flat;
-            btnSend.FlatAppearance.BorderSize = 0;
-            btnSend.BackColor = messengerBlue;
-            btnSend.ForeColor = Color.White;
-            btnSend.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            btnSend.Text = "Gửi";
-            btnSend.Cursor = Cursors.Hand;
-
-            btnLike.FlatStyle = FlatStyle.Flat;
-            btnLike.FlatAppearance.BorderSize = 0;
-            btnLike.BackColor = pillBg;
-            btnLike.ForeColor = messengerBlue;
-            btnLike.Font = new Font("Segoe UI", 11F);
-            btnLike.Text = "👍";
-            btnLike.Cursor = Cursors.Hand;
-
-            ApplyRoundedRegion(pnlSearch, 18, pillBg);
-            LayoutComposerControls();
-        }
-
-        private static void ApplyRoundedRegion(Control control, int radius, Color fillColor)
-        {
-            if (control == null || control.Width <= 2 || control.Height <= 2) return;
+            // Tính theo scale thực tế của nội dung sidebar (AutoScaleDimensions lúc runtime).
+            // Ở 100% DPI + font mặc định => scale = 1 => giữ nguyên 380px.
+            float contentScale = 1f;
             try
             {
-                control.BackColor = fillColor;
-                int r = Math.Min(radius, Math.Min(control.Width / 2, control.Height / 2));
-                int d = r * 2;
-                var rect = new Rectangle(0, 0, control.Width, control.Height);
-                using (var path = new GraphicsPath())
-                {
-                    path.AddArc(rect.X, rect.Y, d, d, 180, 90);
-                    path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
-                    path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
-                    path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
-                    path.CloseFigure();
-                    control.Region = new Region(path);
-                }
+                if (sidebar != null && sidebar.AutoScaleDimensions.Height > 0)
+                    contentScale = sidebar.CurrentAutoScaleDimensions.Height / sidebar.AutoScaleDimensions.Height;
             }
-            catch { }
+            catch { contentScale = 1f; }
+
+            float scale = Math.Max(1f, contentScale);
+
+            int baseWidth = 380;
+            int target = (int)Math.Round(baseWidth * scale);
+
+            // Giữ lại ít nhất 420px cho khung chat bên phải.
+            int maxWidth = splitContainer.Width - splitContainer.SplitterWidth - 420;
+            if (maxWidth < 320) maxWidth = splitContainer.Width - splitContainer.SplitterWidth - 320;
+            if (maxWidth < 320) return;
+
+            if (target < baseWidth) target = baseWidth;
+            if (target > maxWidth) target = maxWidth;
+
+            try
+            {
+                // Nới min-size khi cần (splitter bị khoá).
+                int desiredPanel1Min = Math.Min(320, target);
+                if (splitContainer.Panel1MinSize != desiredPanel1Min)
+                    splitContainer.Panel1MinSize = desiredPanel1Min;
+
+                int room = splitContainer.Width - splitContainer.SplitterWidth - target;
+                int desiredPanel2Min = Math.Min(400, Math.Max(1, room));
+                if (splitContainer.Panel2MinSize != desiredPanel2Min)
+                    splitContainer.Panel2MinSize = desiredPanel2Min;
+
+                if (splitContainer.SplitterDistance != target)
+                    splitContainer.SplitterDistance = target;
+            }
+            catch
+            {
+                // bỏ qua lỗi layout tạm thời trong lúc control chưa có kích thước cuối
+            }
+
+            ResizeConversationItems();
         }
 
-        protected override void OnLoad(EventArgs e)
+        // Hiện/ẩn phần header + ô soạn tin của khung chat bên phải.
+        // Chỉ hiện khi đã chọn một đoạn chat, nhờ vậy chưa chọn chat thì
+        // không còn ô nhập tin nhắn/nút Gửi nằm trơ ra.
+        private void SetChatAreaVisible(bool visible)
         {
-            base.OnLoad(e);
-            ApplyRoundedRegion(pnlSearch, 18, ColorTranslator.FromHtml("#F0F2F5"));
-            LayoutComposerControls();
+            chatHeaderControl.Visible = visible;
+            pnlHeaderDivider.Visible = visible;
+            composerControl.Visible = visible;
+            pnlRight.PerformLayout();
         }
 
         internal async Task RefreshDataAsync()
@@ -196,7 +134,26 @@ namespace NT106_GROUP10
         private async void MessengerControl_Load(object sender, EventArgs e)
         {
             if (DesignMode) return;
+            ApplyDpiLayout();
+            tmrRefresh.Enabled = true;
             await RefreshDataAsync();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (DesignMode) return;
+
+            if (Visible)
+            {
+                ApplyDpiLayout();
+                tmrRefresh.Enabled = true;
+                _ = RefreshDataAsync();
+            }
+            else
+            {
+                tmrRefresh.Enabled = false;
+            }
         }
 
         private async Task LoadFriendsAsync()
@@ -206,7 +163,7 @@ namespace NT106_GROUP10
             string currentUserId = SupabaseHomeService.GetCurrentUserId();
             if (string.IsNullOrWhiteSpace(currentUserId) || string.IsNullOrWhiteSpace(SupabaseAuthService.AccessToken))
             {
-                RenderConversationList(new List<UserSearchResult>(), new Dictionary<string, ConversationSummary>());
+                RenderConversationList(new List<UserSearchResult>());
                 ShowNoChatSelected();
                 return;
             }
@@ -221,18 +178,11 @@ namespace NT106_GROUP10
                 _friends.AddRange((friends ?? new List<UserSearchResult>())
                     .Where(f => f != null && !string.IsNullOrWhiteSpace(f.Id)));
 
-                RenderConversationList(GetFilteredFriends(), _summaries);
+                RenderConversationList(GetFilteredFriends());
 
-                if (_selectedFriend == null && _friends.Count > 0)
-                {
-                    var best = _friends
-                        .Select(f => new { F = f, S = _summaries.ContainsKey(f.Id) ? _summaries[f.Id] : null })
-                        .OrderByDescending(x => x.S != null ? x.S.LastMessageAt : DateTime.MinValue)
-                        .ThenBy(x => (x.F.DisplayName ?? x.F.Username ?? "").ToLowerInvariant())
-                        .FirstOrDefault();
-                    if (best != null) SelectFriend(best.F);
-                }
-                else if (_selectedFriend != null)
+                // Không tự mở một đoạn chat nào khi tải/refresh: chỉ mở khi người dùng bấm chọn.
+                // Nhờ vậy sau khi lưu trữ, khung chat bên phải sẽ trống chứ không nhảy sang chat khác.
+                if (_selectedFriend != null)
                 {
                     var refreshed = _friends.FirstOrDefault(f => string.Equals(f.Id, _selectedFriend.Id, StringComparison.OrdinalIgnoreCase));
                     if (refreshed != null)
@@ -253,8 +203,8 @@ namespace NT106_GROUP10
             }
             catch (Exception ex)
             {
-                RenderConversationList(new List<UserSearchResult>(), new Dictionary<string, ConversationSummary>());
-                ShowEmptyChatMessage("Không thể tải danh sách chat: " + ex.Message);
+                RenderConversationList(new List<UserSearchResult>());
+                ShowEmptyChatMessage("Không thể tải danh sách chat", ex.Message);
             }
             finally
             {
@@ -262,69 +212,110 @@ namespace NT106_GROUP10
             }
         }
 
+        private bool IsArchived(string friendId)
+        {
+            return !string.IsNullOrWhiteSpace(friendId) && _archivedFriendIds.Contains(friendId);
+        }
+
         private List<UserSearchResult> GetFilteredFriends()
         {
-            string q = (txtSearch.Text ?? "").Trim();
-            if (string.IsNullOrWhiteSpace(q) || string.Equals(q, SearchPlaceholder, StringComparison.Ordinal))
-            {
-                return _friends
-                    .OrderByDescending(f => _summaries.ContainsKey(f.Id) ? _summaries[f.Id].LastMessageAt : DateTime.MinValue)
-                    .ThenBy(f => (f.DisplayName ?? f.Username ?? "").ToLowerInvariant())
-                    .ToList();
-            }
+            string q = (sidebar.SearchText ?? "").Trim();
+            bool hasQuery = !string.IsNullOrWhiteSpace(q);
+            string qLower = hasQuery ? q.ToLowerInvariant() : null;
 
-            q = q.ToLowerInvariant();
             return _friends
-                .Where(f => ((f.DisplayName ?? "").ToLowerInvariant().Contains(q)) || ((f.Username ?? "").ToLowerInvariant().Contains(q)))
+                .Where(f => _showArchived ? IsArchived(f.Id) : !IsArchived(f.Id))
+                .Where(f => !hasQuery
+                    || ((f.DisplayName ?? "").ToLowerInvariant().Contains(qLower))
+                    || ((f.Username ?? "").ToLowerInvariant().Contains(qLower))
+                    || (_summaries.ContainsKey(f.Id) && ((_summaries[f.Id].LastMessage ?? "").ToLowerInvariant().Contains(qLower))))
                 .OrderByDescending(f => _summaries.ContainsKey(f.Id) ? _summaries[f.Id].LastMessageAt : DateTime.MinValue)
                 .ThenBy(f => (f.DisplayName ?? f.Username ?? "").ToLowerInvariant())
                 .ToList();
         }
 
-        private void RenderConversationList(List<UserSearchResult> friends, Dictionary<string, ConversationSummary> summaries)
+        private void RefreshConversationFilter()
         {
-            flpConversations.SuspendLayout();
-            flpConversations.Controls.Clear();
+            if (_loadingFriends) return;
+            if (!this.IsHandleCreated) return;
+            RenderConversationList(GetFilteredFriends());
+            HighlightSelectedConversation();
+        }
+
+        private void RenderConversationList(List<UserSearchResult> friends)
+        {
+            var flow = sidebar.Conversations;
+
+            string signature = BuildConversationListSignature(friends);
+            if (flow.Controls.Count > 0 && string.Equals(signature, _lastListSignature, StringComparison.Ordinal))
+                return;
+
+            _lastListSignature = signature;
+
+            flow.SuspendLayout();
+            flow.Controls.Clear();
 
             if (friends == null || friends.Count == 0)
             {
-                flpConversations.Controls.Add(new Label
-                {
-                    Text = "Không tìm thấy đoạn chat nào.",
-                    AutoSize = false,
-                    Width = Math.Max(200, flpConversations.ClientSize.Width - 10),
-                    Height = 40,
-                    TextAlign = ContentAlignment.MiddleLeft,
-                    ForeColor = ColorTranslator.FromHtml("#65676B"),
-                    Font = new Font("Segoe UI", 9.5F),
-                    Padding = new Padding(8, 0, 0, 0)
-                });
-                flpConversations.ResumeLayout();
+                flow.ResumeLayout();
+                sidebar.ShowEmptyList(_showArchived ? "Chưa có đoạn chat nào được lưu trữ." : "Không tìm thấy đoạn chat nào.");
                 return;
             }
+
+            sidebar.HideEmptyList();
 
             foreach (var friend in friends)
             {
                 var item = new ConversationItemControl();
-                item.Width = Math.Max(280, flpConversations.ClientSize.Width - 25);
+                item.Width = Math.Max(240, flow.ClientSize.Width - 8);
                 item.SetSelected(_selectedFriend != null && string.Equals(_selectedFriend.Id, friend.Id, StringComparison.OrdinalIgnoreCase));
+                item.SetArchived(IsArchived(friend.Id));
                 UserSearchResult captured = friend;
                 item.ConversationClicked += f => SelectFriend(f ?? captured);
-                flpConversations.Controls.Add(item);
+                item.ArchiveRequested += f => ToggleArchiveForFriend(f ?? captured);
+                item.DeleteRequested += f => { _ = DeleteConversationAsync(f ?? captured); };
+                item.CallRequested += f => ShowComingSoon("Gọi điện thoại");
+                item.VideoRequested += f => ShowComingSoon("Gọi video");
+                flow.Controls.Add(item);
 
-                summaries.TryGetValue(friend.Id, out var summary);
+                // Đặt lại bề rộng sau khi Add: WinForms có thể tự scale kích thước
+                // của control con theo DPI, làm dòng bị rộng hơn sidebar.
+                item.Width = Math.Max(240, flow.ClientSize.Width - 8);
+
+                _summaries.TryGetValue(friend.Id, out var summary);
                 _ = item.BindAsync(friend, summary);
             }
 
-            flpConversations.ResumeLayout();
+            flow.ResumeLayout();
+        }
+
+        private string BuildConversationListSignature(List<UserSearchResult> friends)
+        {
+            if (friends == null || friends.Count == 0) return "";
+
+            var sb = new System.Text.StringBuilder();
+            foreach (var f in friends)
+            {
+                _summaries.TryGetValue(f.Id, out var s);
+                sb.Append(f.Id).Append('|')
+                  .Append(f.DisplayName).Append('|')
+                  .Append(f.AvatarUrl).Append('|')
+                  .Append(s != null ? s.LastMessage : "").Append('|')
+                  .Append(s != null ? s.LastMessageAt.Ticks : 0).Append('|')
+                  .Append(s != null ? s.UnreadCount : 0).Append('|')
+                  .Append(s != null && s.LastMessageIsMine ? 1 : 0)
+                  .Append(';');
+            }
+            return sb.ToString();
         }
 
         private void ResizeConversationItems()
         {
-            foreach (Control c in flpConversations.Controls)
+            var flow = sidebar.Conversations;
+            foreach (Control c in flow.Controls)
             {
                 if (c is ConversationItemControl)
-                    c.Width = Math.Max(280, flpConversations.ClientSize.Width - 25);
+                    c.Width = Math.Max(240, flow.ClientSize.Width - 8);
             }
         }
 
@@ -333,6 +324,7 @@ namespace NT106_GROUP10
             if (friend == null || string.IsNullOrWhiteSpace(friend.Id)) return;
             _selectedFriend = friend;
             _lastRenderedSignature = "";
+            SetChatAreaVisible(true);
             UpdateChatHeader(friend);
             HighlightSelectedConversation();
             _ = RefreshConversationAsync(force: true);
@@ -340,7 +332,7 @@ namespace NT106_GROUP10
 
         private void HighlightSelectedConversation()
         {
-            foreach (Control c in flpConversations.Controls)
+            foreach (Control c in sidebar.Conversations.Controls)
             {
                 var item = c as ConversationItemControl;
                 if (item == null || item.Friend == null) continue;
@@ -352,34 +344,37 @@ namespace NT106_GROUP10
         {
             if (friend == null)
             {
-                lblChatName.Text = "Chưa chọn chat";
-                lblChatSub.Text = "Chọn một người để bắt đầu";
-                picChatAvatar.Image = null;
+                chatHeaderControl.SetNoChat();
                 return;
             }
 
-            lblChatName.Text = !string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.DisplayName : (friend.Username ?? "Người dùng");
-            lblChatSub.Text = !string.IsNullOrWhiteSpace(friend.Username) ? ("@" + friend.Username) : "Đang hoạt động";
+            string name = !string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.DisplayName : (friend.Username ?? "Người dùng");
+            string sub = !string.IsNullOrWhiteSpace(friend.Username) ? ("@" + friend.Username) : "Đang hoạt động";
+            if (IsArchived(friend.Id)) sub += " • Đang lưu trữ";
 
-            picChatAvatar.Image = null;
+            chatHeaderControl.SetChat(name, sub, null);
+
             if (!string.IsNullOrWhiteSpace(friend.AvatarUrl))
             {
-                _ = LoadChatAvatarAsync(friend.AvatarUrl);
+                string friendId = friend.Id;
+                _ = LoadChatAvatarAsync(friendId, friend.AvatarUrl);
             }
         }
 
-        private async Task LoadChatAvatarAsync(string avatarUrl)
+        private async Task LoadChatAvatarAsync(string friendId, string avatarUrl)
         {
             try
             {
                 var image = await SupabaseHomeService.LoadImageFromUrlAsync(avatarUrl);
                 if (IsDisposed || image == null) return;
-                picChatAvatar.Image = image;
-                UiHelper.StyleCircularAvatar(picChatAvatar);
+                if (_selectedFriend == null || !string.Equals(_selectedFriend.Id, friendId, StringComparison.OrdinalIgnoreCase)) return;
+
+                string name = !string.IsNullOrWhiteSpace(_selectedFriend.DisplayName) ? _selectedFriend.DisplayName : (_selectedFriend.Username ?? "Người dùng");
+                string sub = !string.IsNullOrWhiteSpace(_selectedFriend.Username) ? ("@" + _selectedFriend.Username) : "Đang hoạt động";
+                if (IsArchived(_selectedFriend.Id)) sub += " • Đang lưu trữ";
+                chatHeaderControl.SetChat(name, sub, image);
             }
-            catch
-            {
-            }
+            catch { }
         }
 
         private async void tmrRefresh_Tick(object sender, EventArgs e)
@@ -388,9 +383,20 @@ namespace NT106_GROUP10
             await RefreshConversationSilentlyAsync();
         }
 
+        // Kiểm tra đoạn chat đang mở vẫn còn là đoạn chat đã bắt đầu tải hay không.
+        // Dùng sau mỗi await để tránh trường hợp người dùng đã bỏ chọn / lưu trữ
+        // mà kết quả tải cũ vẫn vẽ tin nhắn trở lại khung bên phải.
+        private bool IsFriendStillSelected(string friendId)
+        {
+            return _selectedFriend != null
+                && !string.IsNullOrWhiteSpace(friendId)
+                && string.Equals(_selectedFriend.Id, friendId, StringComparison.OrdinalIgnoreCase);
+        }
+
         private async Task RefreshConversationAsync(bool force)
         {
-            if (_selectedFriend == null)
+            UserSearchResult friend = _selectedFriend;
+            if (friend == null)
             {
                 ShowNoChatSelected();
                 return;
@@ -398,31 +404,36 @@ namespace NT106_GROUP10
 
             if (_loadingMessages) return;
             _loadingMessages = true;
+            string friendId = friend.Id;
             try
             {
-                var messages = await SupabaseMessageService.GetConversationAsync(_selectedFriend.Id);
+                var messages = await SupabaseMessageService.GetConversationAsync(friendId);
+                if (!IsFriendStillSelected(friendId)) return;
+
                 RenderMessages(messages ?? new List<DirectMessageItem>(), force);
-                await SupabaseMessageService.MarkConversationReadAsync(_selectedFriend.Id);
+                await SupabaseMessageService.MarkConversationReadAsync(friendId);
+                if (!IsFriendStillSelected(friendId)) return;
 
                 if (messages != null && messages.Count > 0)
                 {
                     var last = messages[messages.Count - 1];
                     string myId = SupabaseHomeService.GetCurrentUserId();
                     bool mine = string.Equals(last.SenderId, myId, StringComparison.OrdinalIgnoreCase);
-                    _summaries[_selectedFriend.Id] = new ConversationSummary
+                    _summaries[friendId] = new ConversationSummary
                     {
-                        FriendId = _selectedFriend.Id,
+                        FriendId = friendId,
                         LastMessage = last.Content,
                         LastMessageAt = last.CreatedAt,
                         LastMessageIsMine = mine,
                         UnreadCount = 0
                     };
-                    UpdateConversationPreview(_selectedFriend.Id);
+                    UpdateConversationPreview(friendId);
                 }
             }
             catch (Exception ex)
             {
-                ShowEmptyChatMessage("Không thể tải tin nhắn: " + ex.Message);
+                if (IsFriendStillSelected(friendId))
+                    ShowEmptyChatMessage("Không thể tải tin nhắn", ex.Message);
             }
             finally
             {
@@ -434,30 +445,27 @@ namespace NT106_GROUP10
         {
             if (_loadingMessages || _loadingFriends) return;
 
+            UserSearchResult friend = _selectedFriend;
             try
             {
                 _summaries = await SupabaseMessageService.GetConversationSummariesAsync();
-                UpdateAllConversationPreviews();
+                RenderConversationList(GetFilteredFriends());
+                HighlightSelectedConversation();
 
-                if (_selectedFriend == null) return;
+                if (friend == null) return;
 
-                var messages = await SupabaseMessageService.GetConversationAsync(_selectedFriend.Id);
+                var messages = await SupabaseMessageService.GetConversationAsync(friend.Id);
+                if (!IsFriendStillSelected(friend.Id)) return;
+
                 RenderMessages(messages ?? new List<DirectMessageItem>(), force: false);
-                await SupabaseMessageService.MarkConversationReadAsync(_selectedFriend.Id);
+                await SupabaseMessageService.MarkConversationReadAsync(friend.Id);
             }
-            catch
-            {
-            }
-        }
-
-        private void UpdateAllConversationPreviews()
-        {
-            RenderConversationList(GetFilteredFriends(), _summaries);
+            catch { }
         }
 
         private void UpdateConversationPreview(string friendId)
         {
-            foreach (Control c in flpConversations.Controls)
+            foreach (Control c in sidebar.Conversations.Controls)
             {
                 var item = c as ConversationItemControl;
                 if (item == null || item.Friend == null) continue;
@@ -470,106 +478,81 @@ namespace NT106_GROUP10
 
         private void RenderMessages(List<DirectMessageItem> messages, bool force)
         {
+            if (_selectedFriend == null)
+            {
+                ShowNoChatSelected();
+                return;
+            }
+
+            SetChatAreaVisible(true);
+
             string signature = string.Join("|", messages.Select(m => (m.Id ?? "") + ":" + (m.IsRead ? "1" : "0")));
             if (!force && string.Equals(signature, _lastRenderedSignature, StringComparison.Ordinal))
                 return;
 
             _lastRenderedSignature = signature;
             string currentUserId = SupabaseHomeService.GetCurrentUserId() ?? "";
-            int bubbleWidth = Math.Max(260, flpMessages.ClientSize.Width - 28);
 
             flpMessages.SuspendLayout();
             flpMessages.Controls.Clear();
 
             if (messages.Count == 0)
             {
-                flpMessages.Controls.Add(new Label
-                {
-                    AutoSize = false,
-                    Width = Math.Max(200, flpMessages.ClientSize.Width - 40),
-                    Height = 60,
-                    TextAlign = ContentAlignment.MiddleCenter,
-                    ForeColor = ColorTranslator.FromHtml("#65676B"),
-                    Font = new Font("Segoe UI", 10F),
-                    Text = "Chưa có tin nhắn nào. Hãy gửi lời chào 👋",
-                    Margin = new Padding(20, 40, 20, 0)
-                });
+                flpMessages.ResumeLayout();
+                ShowEmptyChatMessage("Chưa có tin nhắn nào", "Hãy gửi lời chào 👋");
+                return;
             }
-            else
-            {
-                string lastDate = null;
-                foreach (var msg in messages)
-                {
-                    DateTime local = msg.CreatedAt == DateTime.MinValue ? DateTime.Now : (msg.CreatedAt.Kind == DateTimeKind.Utc ? msg.CreatedAt.ToLocalTime() : msg.CreatedAt);
-                    string dateKey = local.ToString("dd/MM/yyyy");
-                    if (!string.Equals(dateKey, lastDate, StringComparison.Ordinal))
-                    {
-                        lastDate = dateKey;
-                        flpMessages.Controls.Add(CreateDateSeparator(local));
-                    }
 
-                    bool isMine = string.Equals(msg.SenderId, currentUserId, StringComparison.OrdinalIgnoreCase);
-                    var bubble = new MessageBubbleControl();
-                    bubble.Width = bubbleWidth;
-                    bubble.Bind(msg, isMine);
-                    flpMessages.Controls.Add(bubble);
+            string lastDate = null;
+            foreach (var msg in messages)
+            {
+                DateTime local = msg.CreatedAt == DateTime.MinValue ? DateTime.Now : (msg.CreatedAt.Kind == DateTimeKind.Utc ? msg.CreatedAt.ToLocalTime() : msg.CreatedAt);
+                string dateKey = local.ToString("dd/MM/yyyy");
+                if (!string.Equals(dateKey, lastDate, StringComparison.Ordinal))
+                {
+                    lastDate = dateKey;
+                    var separator = new MessageDateSeparatorControl();
+                    flpMessages.Controls.Add(separator);
+                    separator.Width = GetMessageRowWidth();
+                    separator.Bind(local);
                 }
+
+                bool isMine = string.Equals(msg.SenderId, currentUserId, StringComparison.OrdinalIgnoreCase);
+                var bubble = new MessageBubbleControl();
+                flpMessages.Controls.Add(bubble);
+                bubble.Width = GetMessageRowWidth();
+                bubble.Bind(msg, isMine);
             }
 
             flpMessages.ResumeLayout();
-            pnlEmptyChat.Visible = false;
+            emptyChatControl.Visible = false;
             flpMessages.Visible = true;
             ScrollMessagesToBottom();
         }
 
-        private Control CreateDateSeparator(DateTime local)
-        {
-            string label = local.Date == DateTime.Now.Date ? "Hôm nay" : local.ToString("dd/MM/yyyy HH:mm");
-            var panel = new Panel
-            {
-                Width = Math.Max(200, flpMessages.ClientSize.Width - 40),
-                Height = 28,
-                Margin = new Padding(0, 6, 0, 6),
-                BackColor = Color.White
-            };
-            var lbl = new Label
-            {
-                AutoSize = true,
-                Text = label,
-                ForeColor = ColorTranslator.FromHtml("#65676B"),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular),
-                BackColor = Color.White
-            };
-            panel.Controls.Add(lbl);
-            panel.Resize += (s, e) =>
-            {
-                lbl.Left = Math.Max(0, (panel.ClientSize.Width - lbl.Width) / 2);
-                lbl.Top = Math.Max(0, (panel.ClientSize.Height - lbl.Height) / 2);
-            };
-            lbl.Left = Math.Max(0, (panel.Width - 80) / 2);
-            lbl.Top = 6;
-            return panel;
-        }
-
         private void ResizeMessageBubbles()
         {
-            int bubbleWidth = Math.Max(260, flpMessages.ClientSize.Width - 28);
+            int rowWidth = GetMessageRowWidth();
+
             foreach (Control control in flpMessages.Controls)
             {
                 var bubble = control as MessageBubbleControl;
                 if (bubble != null)
-                    bubble.Width = bubbleWidth;
-                else if (control is Panel p && control.Controls.Count == 1 && control.Controls[0] is Label)
                 {
-                    p.Width = Math.Max(200, flpMessages.ClientSize.Width - 40);
-                    var lbl = (Label)control.Controls[0];
-                    lbl.Left = Math.Max(0, (p.ClientSize.Width - lbl.Width) / 2);
+                    bubble.Width = rowWidth;
+                    continue;
                 }
-                else if (control is Label l)
-                {
-                    l.Width = Math.Max(200, flpMessages.ClientSize.Width - 40);
-                }
+
+                var separator = control as MessageDateSeparatorControl;
+                if (separator != null)
+                    separator.Width = rowWidth;
             }
+        }
+
+        private int GetMessageRowWidth()
+        {
+            int width = flpMessages.ClientSize.Width - flpMessages.Padding.Horizontal - 2;
+            return Math.Max(200, width);
         }
 
         private void ScrollMessagesToBottom()
@@ -582,43 +565,34 @@ namespace NT106_GROUP10
         private void ShowNoChatSelected()
         {
             _lastRenderedSignature = "";
+
+            // Xóa hẳn các bong bóng tin nhắn cũ để không còn sót lại khi chưa chọn chat.
+            if (flpMessages.Controls.Count > 0)
+                flpMessages.Controls.Clear();
+
             flpMessages.Visible = false;
-            pnlEmptyChat.Visible = true;
-            lblEmptyChat.Text = _friends.Count == 0
-                ? "Bạn chưa có bạn bè nào để nhắn tin.\nHãy kết bạn để bắt đầu trò chuyện."
-                : "Chọn một đoạn chat để bắt đầu nhắn tin.";
-            UpdateChatHeader(null);
+            emptyChatControl.Visible = true;
+            emptyChatControl.BringToFront();
+            emptyChatControl.SetContent(
+                "Đoạn chat của bạn",
+                _friends.Count == 0
+                    ? "Bạn chưa có bạn bè nào để nhắn tin. Hãy kết bạn để bắt đầu trò chuyện."
+                    : "Chọn một đoạn chat để bắt đầu nhắn tin.");
+            chatHeaderControl.SetNoChat();
+
+            // Chưa chọn chat: ẩn header + ô nhập tin, chỉ còn màn hình trống ở giữa.
+            SetChatAreaVisible(false);
         }
 
-        private void ShowEmptyChatMessage(string message)
+        private void ShowEmptyChatMessage(string title, string subtitle)
         {
             flpMessages.Visible = false;
-            pnlEmptyChat.Visible = true;
-            lblEmptyChat.Text = message;
-        }
+            emptyChatControl.Visible = true;
+            emptyChatControl.BringToFront();
+            emptyChatControl.SetContent(title, subtitle);
 
-        private async void btnSend_Click(object sender, EventArgs e)
-        {
-            await SendCurrentMessageAsync();
-        }
-
-        private async void btnLike_Click(object sender, EventArgs e)
-        {
-            if (_selectedFriend == null) return;
-            string prev = txtMessage.Text;
-            txtMessage.Text = "👍";
-            await SendCurrentMessageAsync();
-            if (string.IsNullOrWhiteSpace(txtMessage.Text)) txtMessage.Text = "";
-            else txtMessage.Text = prev;
-        }
-
-        private async void txtMessage_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Enter && !e.Shift)
-            {
-                e.SuppressKeyPress = true;
-                await SendCurrentMessageAsync();
-            }
+            // Chỉ có nghĩa là "đoạn chat đang mở nhưng chưa có tin nhắn" khi đã chọn bạn.
+            SetChatAreaVisible(_selectedFriend != null);
         }
 
         private async Task SendCurrentMessageAsync()
@@ -629,18 +603,22 @@ namespace NT106_GROUP10
                 return;
             }
 
-            string content = (txtMessage.Text ?? "").Trim();
+            string content = (composerControl.MessageText ?? "").Trim();
             if (string.IsNullOrWhiteSpace(content)) return;
 
             try
             {
-                btnSend.Enabled = false;
+                composerControl.SetSending(true);
                 await SupabaseMessageService.SendMessageAsync(_selectedFriend.Id, content);
-                txtMessage.Clear();
+                composerControl.ClearMessage();
                 _lastRenderedSignature = "";
+
+                // Nếu đang lưu trữ mà gửi tin thì bỏ lưu trữ để đoạn chat hiện lại.
+                _archivedFriendIds.Remove(_selectedFriend.Id);
+
                 await RefreshConversationAsync(force: true);
                 _summaries = await SupabaseMessageService.GetConversationSummariesAsync();
-                RenderConversationList(GetFilteredFriends(), _summaries);
+                RenderConversationList(GetFilteredFriends());
                 HighlightSelectedConversation();
             }
             catch (Exception ex)
@@ -649,35 +627,133 @@ namespace NT106_GROUP10
             }
             finally
             {
-                btnSend.Enabled = true;
-                txtMessage.Focus();
+                composerControl.SetSending(false);
+                composerControl.FocusMessage();
             }
         }
 
-        private void txtSearch_Enter(object sender, EventArgs e)
+        private async Task SendLikeAsync()
         {
-            if (string.Equals(txtSearch.Text, SearchPlaceholder, StringComparison.Ordinal))
+            if (_selectedFriend == null) return;
+
+            try
             {
-                txtSearch.Text = "";
-                txtSearch.ForeColor = ColorTranslator.FromHtml("#050505");
-            }
-        }
+                composerControl.SetSending(true);
+                await SupabaseMessageService.SendMessageAsync(_selectedFriend.Id, "👍");
+                _lastRenderedSignature = "";
+                _archivedFriendIds.Remove(_selectedFriend.Id);
 
-        private void txtSearch_Leave(object sender, EventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(txtSearch.Text))
+                await RefreshConversationAsync(force: true);
+                _summaries = await SupabaseMessageService.GetConversationSummariesAsync();
+                RenderConversationList(GetFilteredFriends());
+                HighlightSelectedConversation();
+            }
+            catch (Exception ex)
             {
-                txtSearch.Text = SearchPlaceholder;
-                txtSearch.ForeColor = ColorTranslator.FromHtml("#65676B");
+                MessageBox.Show("Không thể gửi tin nhắn: " + ex.Message, "Messenger", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                composerControl.SetSending(false);
             }
         }
 
-        private void txtSearch_TextChanged(object sender, EventArgs e)
+        private void ToggleArchiveMode()
         {
-            if (_loadingFriends) return;
-            if (!this.IsHandleCreated) return;
-            RenderConversationList(GetFilteredFriends(), _summaries);
+            _showArchived = !_showArchived;
+            sidebar.SetArchiveMode(_showArchived);
+
+            // Đổi giữa danh sách thường và danh sách lưu trữ thì đóng khung chat bên phải.
+            _selectedFriend = null;
+            _lastRenderedSignature = "";
+            ShowNoChatSelected();
+
+            RenderConversationList(GetFilteredFriends());
+        }
+
+        private void ShowChatMenu()
+        {
+            if (_selectedFriend == null) return;
+            mnuArchive.Text = IsArchived(_selectedFriend.Id) ? "Bỏ lưu trữ đoạn chat" : "Lưu trữ đoạn chat";
+            cmsChatMenu.Show(chatHeaderControl.MenuButton, new Point(0, chatHeaderControl.MenuButton.Height));
+        }
+
+        private void mnuArchive_Click(object sender, EventArgs e)
+        {
+            ToggleArchiveForFriend(_selectedFriend);
+        }
+
+        // Lưu trữ / bỏ lưu trữ một đoạn chat (gọi từ menu của từng dòng hoặc menu header).
+        private void ToggleArchiveForFriend(UserSearchResult friend)
+        {
+            if (friend == null || string.IsNullOrWhiteSpace(friend.Id)) return;
+
+            string id = friend.Id;
+            if (IsArchived(id)) _archivedFriendIds.Remove(id);
+            else _archivedFriendIds.Add(id);
+
+            // Lưu trữ / bỏ lưu trữ là đóng luôn khung chat bên phải, tránh việc
+            // khung chat tự nhảy sang một đoạn chat khác chưa lưu trữ.
+            _selectedFriend = null;
+            _lastRenderedSignature = "";
+            ShowNoChatSelected();
+
+            RenderConversationList(GetFilteredFriends());
             HighlightSelectedConversation();
+        }
+
+        private void ShowComingSoon(string feature)
+        {
+            MessageBox.Show(feature + " sẽ sớm được hỗ trợ.", "Messenger", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private async void mnuDelete_Click(object sender, EventArgs e)
+        {
+            await DeleteConversationAsync(_selectedFriend);
+        }
+
+        // Xóa toàn bộ đoạn chat với một người bạn (gọi từ menu của từng dòng hoặc menu header).
+        private async Task DeleteConversationAsync(UserSearchResult friend)
+        {
+            if (friend == null || string.IsNullOrWhiteSpace(friend.Id)) return;
+
+            string name = !string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.DisplayName : (friend.Username ?? "người này");
+
+            var confirm = MessageBox.Show(
+                "Xóa toàn bộ đoạn chat với " + name + "?\nHành động này không thể hoàn tác.",
+                "Xóa đoạn chat",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+
+            if (confirm != DialogResult.Yes) return;
+
+            try
+            {
+                chatHeaderControl.MenuButton.Enabled = false;
+                await SupabaseMessageService.DeleteConversationAsync(friend.Id);
+                _summaries.Remove(friend.Id);
+                _archivedFriendIds.Remove(friend.Id);
+
+                bool wasSelected = _selectedFriend != null && string.Equals(_selectedFriend.Id, friend.Id, StringComparison.OrdinalIgnoreCase);
+                if (wasSelected)
+                {
+                    _selectedFriend = null;
+                    _lastRenderedSignature = "";
+                    ShowNoChatSelected();
+                }
+
+                RenderConversationList(GetFilteredFriends());
+                HighlightSelectedConversation();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không thể xóa đoạn chat: " + ex.Message, "Messenger", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                chatHeaderControl.MenuButton.Enabled = _selectedFriend != null;
+            }
         }
     }
 }

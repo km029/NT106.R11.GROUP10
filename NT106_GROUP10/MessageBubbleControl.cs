@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -49,8 +49,9 @@ namespace NT106_GROUP10
             if (pnlBubble == null || lblMessage == null || lblTime == null) return;
 
             int rowWidth = Math.Max(220, this.Width);
-            int safeMargin = 16;
-            int maxBubbleWidth = Math.Max(140, Math.Min(540, rowWidth - safeMargin * 2 - 24));
+            int safeMargin = 0;
+            float dpiScale = Math.Max(1f, this.DeviceDpi / 96f);
+            int maxBubbleWidth = Math.Max(160, Math.Min((int)Math.Round(540 * dpiScale), rowWidth - 8));
             int innerMaxWidth = Math.Max(60, maxBubbleWidth - pnlBubble.Padding.Horizontal - 2);
 
             pnlBubble.AutoSize = false;

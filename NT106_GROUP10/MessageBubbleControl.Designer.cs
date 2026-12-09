@@ -1,4 +1,4 @@
-namespace NT106_GROUP10
+﻿namespace NT106_GROUP10
 {
     partial class MessageBubbleControl
     {
@@ -63,13 +63,13 @@ namespace NT106_GROUP10
             // 
             // MessageBubbleControl
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(9F, 20F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackColor = System.Drawing.Color.White;
             this.Controls.Add(this.pnlBubble);
             this.Margin = new System.Windows.Forms.Padding(0, 5, 0, 5);
             this.Name = "MessageBubbleControl";
-            this.Size = new System.Drawing.Size(1170, 95);
+            this.Size = new System.Drawing.Size(741, 48);
             this.pnlBubble.ResumeLayout(false);
             this.pnlBubble.PerformLayout();
             this.ResumeLayout(false);

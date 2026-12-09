@@ -241,17 +241,47 @@
     <Compile Include="MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="ChatComposerControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ChatComposerControl.Designer.cs">
+      <DependentUpon>ChatComposerControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="ChatEmptyStateControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ChatEmptyStateControl.Designer.cs">
+      <DependentUpon>ChatEmptyStateControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="ChatHeaderControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ChatHeaderControl.Designer.cs">
+      <DependentUpon>ChatHeaderControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="ConversationItemControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="ConversationItemControl.Designer.cs">
       <DependentUpon>ConversationItemControl.cs</DependentUpon>
     </Compile>
+    <Compile Include="MessageDateSeparatorControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="MessageDateSeparatorControl.Designer.cs">
+      <DependentUpon>MessageDateSeparatorControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="MessageBubbleControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="MessageBubbleControl.Designer.cs">
       <DependentUpon>MessageBubbleControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="MessengerSidebarControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="MessengerSidebarControl.Designer.cs">
+      <DependentUpon>MessengerSidebarControl.cs</DependentUpon>
     </Compile>
     <Compile Include="MessengerControl.cs">
       <SubType>UserControl</SubType>
@@ -420,3 +450,6 @@
   </Target>
   <Import Project="packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets" Condition="Exists('packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets')" />
 </Project>
+
+
+

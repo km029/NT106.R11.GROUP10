@@ -1,15 +1,11 @@
 ﻿using System;
 using System.Net;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace NT106_GROUP10
 {
     internal static class Program
     {
-        [DllImport("user32.dll")]
-        private static extern bool SetProcessDPIAware();
-
         [STAThread]
         static void Main()
         {
@@ -18,8 +14,9 @@ namespace NT106_GROUP10
             ServicePointManager.DefaultConnectionLimit = 24;
             ServicePointManager.Expect100Continue = false;
 
-            if (Environment.OSVersion.Version.Major >= 6)
-                SetProcessDPIAware();
+            // Không tự khai báo DPI-aware ở đây: app đang dùng layout pixel cố định
+            // (AutoScaleMode.None trên các màn hình chính). Để Windows scale đồng nhất
+            // sẽ tránh tình trạng một phần control bị phóng to còn khung thì không.
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
