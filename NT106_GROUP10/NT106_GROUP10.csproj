@@ -327,6 +327,9 @@
     <EmbeddedResource Include="FriendItemControl.resx">
       <DependentUpon>FriendItemControl.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="FriendProfileControl.resx">
+      <DependentUpon>FriendProfileControl.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="HomeControl.resx">
       <DependentUpon>HomeControl.cs</DependentUpon>
     </EmbeddedResource>

@@ -40,16 +40,17 @@ namespace NT106_GROUP10
             this.lblStatus = new System.Windows.Forms.Label();
             this.lblUsername = new System.Windows.Forms.Label();
             this.lblName = new System.Windows.Forms.Label();
-            this.picAvatar = new System.Windows.Forms.PictureBox();
             this.pnlPostsHeader = new System.Windows.Forms.Panel();
             this.lblPostsTitle = new System.Windows.Forms.Label();
             this.flpPosts = new System.Windows.Forms.FlowLayoutPanel();
+            this.picAvatar = new System.Windows.Forms.PictureBox();
+            this.btnMessage = new System.Windows.Forms.Button();
             this.card.SuspendLayout();
             this.tableLayout.SuspendLayout();
             this.pnlTop.SuspendLayout();
             this.pnlHeader.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).BeginInit();
             this.pnlPostsHeader.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).BeginInit();
             this.SuspendLayout();
             // 
             // card
@@ -57,10 +58,11 @@ namespace NT106_GROUP10
             this.card.BackColor = System.Drawing.Color.White;
             this.card.Controls.Add(this.tableLayout);
             this.card.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.card.Location = new System.Drawing.Point(24, 24);
+            this.card.Location = new System.Drawing.Point(32, 30);
+            this.card.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.card.Name = "card";
-            this.card.Padding = new System.Windows.Forms.Padding(20, 12, 20, 16);
-            this.card.Size = new System.Drawing.Size(852, 652);
+            this.card.Padding = new System.Windows.Forms.Padding(27, 15, 27, 20);
+            this.card.Size = new System.Drawing.Size(1136, 802);
             this.card.TabIndex = 0;
             // 
             // tableLayout
@@ -73,16 +75,15 @@ namespace NT106_GROUP10
             this.tableLayout.Controls.Add(this.pnlPostsHeader, 0, 2);
             this.tableLayout.Controls.Add(this.flpPosts, 0, 3);
             this.tableLayout.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayout.Location = new System.Drawing.Point(20, 12);
+            this.tableLayout.Location = new System.Drawing.Point(27, 15);
             this.tableLayout.Margin = new System.Windows.Forms.Padding(0);
             this.tableLayout.Name = "tableLayout";
-            this.tableLayout.Padding = new System.Windows.Forms.Padding(0);
             this.tableLayout.RowCount = 4;
-            this.tableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 52F));
-            this.tableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 220F));
-            this.tableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46F));
+            this.tableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 64F));
+            this.tableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 271F));
+            this.tableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 57F));
             this.tableLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayout.Size = new System.Drawing.Size(812, 624);
+            this.tableLayout.Size = new System.Drawing.Size(1082, 767);
             this.tableLayout.TabIndex = 0;
             // 
             // pnlTop
@@ -94,7 +95,7 @@ namespace NT106_GROUP10
             this.pnlTop.Location = new System.Drawing.Point(0, 0);
             this.pnlTop.Margin = new System.Windows.Forms.Padding(0);
             this.pnlTop.Name = "pnlTop";
-            this.pnlTop.Size = new System.Drawing.Size(812, 52);
+            this.pnlTop.Size = new System.Drawing.Size(1082, 64);
             this.pnlTop.TabIndex = 0;
             // 
             // btnBack
@@ -106,9 +107,10 @@ namespace NT106_GROUP10
             this.btnBack.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnBack.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnBack.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(51)))), ((int)(((byte)(75)))));
-            this.btnBack.Location = new System.Drawing.Point(0, 6);
+            this.btnBack.Location = new System.Drawing.Point(0, 7);
+            this.btnBack.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.btnBack.Name = "btnBack";
-            this.btnBack.Size = new System.Drawing.Size(116, 36);
+            this.btnBack.Size = new System.Drawing.Size(155, 44);
             this.btnBack.TabIndex = 0;
             this.btnBack.Text = "← Quay lại";
             this.btnBack.UseVisualStyleBackColor = false;
@@ -119,15 +121,17 @@ namespace NT106_GROUP10
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 13F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(51)))), ((int)(((byte)(75)))));
-            this.lblTitle.Location = new System.Drawing.Point(132, 9);
+            this.lblTitle.Location = new System.Drawing.Point(176, 11);
+            this.lblTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(113, 25);
+            this.lblTitle.Size = new System.Drawing.Size(158, 30);
             this.lblTitle.TabIndex = 1;
             this.lblTitle.Text = "Trang cá nhân";
             // 
             // pnlHeader
             // 
             this.pnlHeader.BackColor = System.Drawing.Color.White;
+            this.pnlHeader.Controls.Add(this.btnMessage);
             this.pnlHeader.Controls.Add(this.btnAction);
             this.pnlHeader.Controls.Add(this.lblBio);
             this.pnlHeader.Controls.Add(this.lblStats);
@@ -136,10 +140,10 @@ namespace NT106_GROUP10
             this.pnlHeader.Controls.Add(this.lblName);
             this.pnlHeader.Controls.Add(this.picAvatar);
             this.pnlHeader.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlHeader.Location = new System.Drawing.Point(0, 52);
+            this.pnlHeader.Location = new System.Drawing.Point(0, 64);
             this.pnlHeader.Margin = new System.Windows.Forms.Padding(0);
             this.pnlHeader.Name = "pnlHeader";
-            this.pnlHeader.Size = new System.Drawing.Size(812, 220);
+            this.pnlHeader.Size = new System.Drawing.Size(1082, 271);
             this.pnlHeader.TabIndex = 1;
             this.pnlHeader.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlHeader_Paint);
             this.pnlHeader.Resize += new System.EventHandler(this.pnlHeader_Resize);
@@ -151,9 +155,10 @@ namespace NT106_GROUP10
             this.btnAction.FlatAppearance.BorderSize = 0;
             this.btnAction.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAction.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.btnAction.Location = new System.Drawing.Point(648, 8);
+            this.btnAction.Location = new System.Drawing.Point(854, 12);
+            this.btnAction.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.btnAction.Name = "btnAction";
-            this.btnAction.Size = new System.Drawing.Size(160, 38);
+            this.btnAction.Size = new System.Drawing.Size(213, 47);
             this.btnAction.TabIndex = 6;
             this.btnAction.Text = "Bạn bè";
             this.btnAction.UseVisualStyleBackColor = false;
@@ -163,12 +168,12 @@ namespace NT106_GROUP10
             // 
             this.lblBio.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblBio.AutoEllipsis = false;
-            this.lblBio.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Regular);
+            this.lblBio.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.lblBio.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(116)))), ((int)(((byte)(139)))));
-            this.lblBio.Location = new System.Drawing.Point(156, 142);
+            this.lblBio.Location = new System.Drawing.Point(208, 175);
+            this.lblBio.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblBio.Name = "lblBio";
-            this.lblBio.Size = new System.Drawing.Size(628, 62);
+            this.lblBio.Size = new System.Drawing.Size(836, 76);
             this.lblBio.TabIndex = 5;
             this.lblBio.Text = "Chưa cập nhật tiểu sử.";
             this.lblBio.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -180,11 +185,12 @@ namespace NT106_GROUP10
             this.lblStats.AutoEllipsis = true;
             this.lblStats.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
             this.lblStats.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(116)))), ((int)(((byte)(139)))));
-            this.lblStats.Location = new System.Drawing.Point(156, 110);
+            this.lblStats.Location = new System.Drawing.Point(208, 135);
+            this.lblStats.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblStats.Name = "lblStats";
-            this.lblStats.Size = new System.Drawing.Size(456, 24);
+            this.lblStats.Size = new System.Drawing.Size(607, 30);
             this.lblStats.TabIndex = 4;
-            this.lblStats.Text = "0 bài viết   •   Bạn bè";
+            this.lblStats.Text = "0 bài viết  ";
             this.lblStats.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // lblStatus
@@ -192,11 +198,12 @@ namespace NT106_GROUP10
             this.lblStatus.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.lblStatus.AutoEllipsis = true;
-            this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular);
+            this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(116)))), ((int)(((byte)(139)))));
-            this.lblStatus.Location = new System.Drawing.Point(156, 80);
+            this.lblStatus.Location = new System.Drawing.Point(208, 98);
+            this.lblStatus.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblStatus.Name = "lblStatus";
-            this.lblStatus.Size = new System.Drawing.Size(456, 24);
+            this.lblStatus.Size = new System.Drawing.Size(607, 30);
             this.lblStatus.TabIndex = 3;
             this.lblStatus.Text = "○ Ngoại tuyến";
             this.lblStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -208,9 +215,10 @@ namespace NT106_GROUP10
             this.lblUsername.AutoEllipsis = true;
             this.lblUsername.Font = new System.Drawing.Font("Segoe UI", 11.5F, System.Drawing.FontStyle.Bold);
             this.lblUsername.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(48)))), ((int)(((byte)(116)))), ((int)(((byte)(235)))));
-            this.lblUsername.Location = new System.Drawing.Point(156, 50);
+            this.lblUsername.Location = new System.Drawing.Point(208, 62);
+            this.lblUsername.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblUsername.Name = "lblUsername";
-            this.lblUsername.Size = new System.Drawing.Size(456, 26);
+            this.lblUsername.Size = new System.Drawing.Size(607, 32);
             this.lblUsername.TabIndex = 2;
             this.lblUsername.Text = "@nguoidung";
             this.lblUsername.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -222,32 +230,23 @@ namespace NT106_GROUP10
             this.lblName.AutoEllipsis = true;
             this.lblName.Font = new System.Drawing.Font("Segoe UI", 22F, System.Drawing.FontStyle.Bold);
             this.lblName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(51)))), ((int)(((byte)(75)))));
-            this.lblName.Location = new System.Drawing.Point(156, 8);
+            this.lblName.Location = new System.Drawing.Point(208, 10);
+            this.lblName.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblName.Name = "lblName";
-            this.lblName.Size = new System.Drawing.Size(456, 40);
+            this.lblName.Size = new System.Drawing.Size(415, 49);
             this.lblName.TabIndex = 1;
             this.lblName.Text = "Người dùng";
             this.lblName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // picAvatar
-            // 
-            this.picAvatar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
-            this.picAvatar.Location = new System.Drawing.Point(4, 8);
-            this.picAvatar.Name = "picAvatar";
-            this.picAvatar.Size = new System.Drawing.Size(132, 132);
-            this.picAvatar.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.picAvatar.TabIndex = 0;
-            this.picAvatar.TabStop = false;
             // 
             // pnlPostsHeader
             // 
             this.pnlPostsHeader.BackColor = System.Drawing.Color.White;
             this.pnlPostsHeader.Controls.Add(this.lblPostsTitle);
             this.pnlPostsHeader.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlPostsHeader.Location = new System.Drawing.Point(0, 272);
+            this.pnlPostsHeader.Location = new System.Drawing.Point(0, 335);
             this.pnlPostsHeader.Margin = new System.Windows.Forms.Padding(0);
             this.pnlPostsHeader.Name = "pnlPostsHeader";
-            this.pnlPostsHeader.Size = new System.Drawing.Size(812, 46);
+            this.pnlPostsHeader.Size = new System.Drawing.Size(1082, 57);
             this.pnlPostsHeader.TabIndex = 2;
             // 
             // lblPostsTitle
@@ -255,9 +254,10 @@ namespace NT106_GROUP10
             this.lblPostsTitle.AutoSize = true;
             this.lblPostsTitle.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
             this.lblPostsTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(51)))), ((int)(((byte)(75)))));
-            this.lblPostsTitle.Location = new System.Drawing.Point(0, 14);
+            this.lblPostsTitle.Location = new System.Drawing.Point(0, 17);
+            this.lblPostsTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblPostsTitle.Name = "lblPostsTitle";
-            this.lblPostsTitle.Size = new System.Drawing.Size(70, 21);
+            this.lblPostsTitle.Size = new System.Drawing.Size(84, 28);
             this.lblPostsTitle.TabIndex = 0;
             this.lblPostsTitle.Text = "Bài viết";
             // 
@@ -267,34 +267,63 @@ namespace NT106_GROUP10
             this.flpPosts.BackColor = System.Drawing.Color.White;
             this.flpPosts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpPosts.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpPosts.Location = new System.Drawing.Point(0, 318);
+            this.flpPosts.Location = new System.Drawing.Point(0, 392);
             this.flpPosts.Margin = new System.Windows.Forms.Padding(0);
             this.flpPosts.Name = "flpPosts";
-            this.flpPosts.Padding = new System.Windows.Forms.Padding(0, 4, 16, 0);
-            this.flpPosts.Size = new System.Drawing.Size(812, 306);
+            this.flpPosts.Padding = new System.Windows.Forms.Padding(0, 5, 21, 0);
+            this.flpPosts.Size = new System.Drawing.Size(1082, 375);
             this.flpPosts.TabIndex = 3;
             this.flpPosts.WrapContents = false;
             this.flpPosts.Resize += new System.EventHandler(this.flpPosts_Resize);
             // 
+            // picAvatar
+            // 
+            this.picAvatar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
+            this.picAvatar.Location = new System.Drawing.Point(5, 10);
+            this.picAvatar.Margin = new System.Windows.Forms.Padding(4);
+            this.picAvatar.Name = "picAvatar";
+            this.picAvatar.Size = new System.Drawing.Size(176, 162);
+            this.picAvatar.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picAvatar.TabIndex = 0;
+            this.picAvatar.TabStop = false;
+            // 
+            // btnMessage
+            // 
+            this.btnMessage.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnMessage.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnMessage.FlatAppearance.BorderSize = 0;
+            this.btnMessage.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnMessage.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            this.btnMessage.Location = new System.Drawing.Point(642, 10);
+            this.btnMessage.Margin = new System.Windows.Forms.Padding(4);
+            this.btnMessage.Name = "btnMessage";
+            this.btnMessage.Size = new System.Drawing.Size(213, 47);
+            this.btnMessage.TabIndex = 7;
+            this.btnMessage.Text = "Nhắn tin";
+            this.btnMessage.UseVisualStyleBackColor = false;
+            this.btnMessage.Click += new System.EventHandler(this.btnMessage_Click);
+            // 
             // FriendProfileControl
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(247)))), ((int)(((byte)(252)))));
             this.Controls.Add(this.card);
+            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
             this.Name = "FriendProfileControl";
-            this.Padding = new System.Windows.Forms.Padding(24);
-            this.Size = new System.Drawing.Size(900, 700);
+            this.Padding = new System.Windows.Forms.Padding(32, 30, 32, 30);
+            this.Size = new System.Drawing.Size(1200, 862);
             this.Resize += new System.EventHandler(this.FriendProfileControl_Resize);
             this.card.ResumeLayout(false);
             this.tableLayout.ResumeLayout(false);
             this.pnlTop.ResumeLayout(false);
             this.pnlTop.PerformLayout();
             this.pnlHeader.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).EndInit();
             this.pnlPostsHeader.ResumeLayout(false);
             this.pnlPostsHeader.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).EndInit();
             this.ResumeLayout(false);
+
         }
 
         #endregion
@@ -315,5 +344,6 @@ namespace NT106_GROUP10
         private System.Windows.Forms.Panel pnlPostsHeader;
         private System.Windows.Forms.Label lblPostsTitle;
         private System.Windows.Forms.FlowLayoutPanel flpPosts;
+        private System.Windows.Forms.Button btnMessage;
     }
 }
