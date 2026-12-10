@@ -459,12 +459,7 @@ namespace NT106_GROUP10
         {
             timer?.Stop();
             _videoPlayer?.StopMedia();
-
-            if (!string.IsNullOrEmpty(_tempVideoFile))
-            {
-                ScheduleFileDelete(_tempVideoFile);
-                _tempVideoFile = null;
-            }
+            _tempVideoFile = null; // Giữ lại file trong thư mục MediaCache để lần sau xem không tốn egress
         }
 
         // Trì hoãn xóa tệp tạm 1.5s để Windows Media Player nhả khóa file

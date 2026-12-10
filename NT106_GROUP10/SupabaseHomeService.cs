@@ -1,8 +1,10 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
@@ -16,7 +18,6 @@ namespace NT106_GROUP10
     {
         public const int MaxStoryVideoSeconds = 15;
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
-        private static readonly ConcurrentDictionary<string, byte[]> ImageCache = new ConcurrentDictionary<string, byte[]>();
 
         [DllImport("winmm.dll", CharSet = CharSet.Auto)]
         private static extern int mciSendString(string command, StringBuilder buffer, int bufferSize, IntPtr hwndCallback);
@@ -74,58 +75,20 @@ namespace NT106_GROUP10
             }
         }
 
-        public static async Task<Image> LoadImageFromUrlAsync(string url)
+        public static Task<Image> LoadImageFromUrlAsync(string url)
         {
-            if (string.IsNullOrWhiteSpace(url)) return null;
+            if (string.IsNullOrWhiteSpace(url)) return Task.FromResult<Image>(null);
 
             string lower = url.Split('?')[0].ToLowerInvariant();
             if (lower.EndsWith(".mp4") || lower.EndsWith(".wmv") || lower.EndsWith(".mov") || lower.EndsWith(".webm"))
-                return null;
+                return Task.FromResult<Image>(null);
 
-            try
-            {
-                if (!ImageCache.TryGetValue(url, out byte[] bytes))
-                {
-                    bytes = await Http.GetByteArrayAsync(url);
-                    if (bytes != null && bytes.Length > 0)
-                        ImageCache[url] = bytes;
-                }
-
-                // Tạo Bitmap mới để tách khỏi vòng đời MemoryStream
-                using (var ms = new MemoryStream(bytes))
-                using (var temp = Image.FromStream(ms))
-                {
-                    return new Bitmap(temp);
-                }
-            }
-            catch
-            {
-                return null;
-            }
+            return ClientImageCache.GetImageAsync(url);
         }
 
-        public static async Task<string> DownloadVideoToTempAsync(string url)
+        public static Task<string> DownloadVideoToTempAsync(string url)
         {
-            if (string.IsNullOrWhiteSpace(url)) return null;
-            try
-            {
-                string ext = ".mp4";
-                try
-                {
-                    string parsedExt = Path.GetExtension(new Uri(url).AbsolutePath);
-                    if (!string.IsNullOrWhiteSpace(parsedExt)) ext = parsedExt;
-                }
-                catch { }
-
-                string tempFile = Path.Combine(Path.GetTempPath(), "story_" + Guid.NewGuid().ToString("N") + ext);
-                byte[] bytes = await Http.GetByteArrayAsync(url);
-                File.WriteAllBytes(tempFile, bytes);
-                return tempFile;
-            }
-            catch
-            {
-                return null;
-            }
+            return ClientImageCache.GetOrDownloadFileAsync(url, ".mp4");
         }
 
         // Đo thời lượng video cục bộ thông qua Win32 MCI
@@ -154,24 +117,44 @@ namespace NT106_GROUP10
         public static async Task<string> UploadMediaAsync(string localFilePath, string folder)
         {
             string ext = Path.GetExtension(localFilePath).ToLowerInvariant();
+            byte[] fileBytes;
+            string contentType = "application/octet-stream";
+
+            // Nén & resize ảnh trước khi upload để tiết kiệm Storage Egress
+            if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".bmp")
+            {
+                int maxWidth = string.Equals(folder, "avatars", StringComparison.OrdinalIgnoreCase) ? 256 : 1280;
+                if (TryCompressImageToJpeg(localFilePath, maxWidth, 82L, out byte[] compressed))
+                {
+                    fileBytes = compressed;
+                    ext = ".jpg";
+                    contentType = "image/jpeg";
+                }
+                else
+                {
+                    fileBytes = File.ReadAllBytes(localFilePath);
+                    contentType = ext == ".png" ? "image/png" : "image/jpeg";
+                }
+            }
+            else
+            {
+                fileBytes = File.ReadAllBytes(localFilePath);
+                if (ext == ".webp") contentType = "image/webp";
+                else if (ext == ".mp4") contentType = "video/mp4";
+                else if (ext == ".wmv") contentType = "video/x-ms-wmv";
+                else if (ext == ".mov") contentType = "video/quicktime";
+            }
+
             string objectPath = $"{folder}/{GetCurrentUserId()}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}{ext}";
             string baseUrl = SupabaseConfig.ProjectUrl.TrimEnd('/');
             string uploadUrl = $"{baseUrl}/storage/v1/object/social-media/{objectPath}";
-
-            string contentType = "application/octet-stream";
-            if (ext == ".jpg" || ext == ".jpeg") contentType = "image/jpeg";
-            else if (ext == ".png") contentType = "image/png";
-            else if (ext == ".webp") contentType = "image/webp";
-            else if (ext == ".mp4") contentType = "video/mp4";
-            else if (ext == ".wmv") contentType = "video/x-ms-wmv";
-            else if (ext == ".mov") contentType = "video/quicktime";
 
             using (var request = new HttpRequestMessage(HttpMethod.Post, uploadUrl))
             {
                 request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
                 request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
 
-                var content = new ByteArrayContent(File.ReadAllBytes(localFilePath));
+                var content = new ByteArrayContent(fileBytes);
                 content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
                 request.Content = content;
 
@@ -183,6 +166,59 @@ namespace NT106_GROUP10
             }
 
             return $"{baseUrl}/storage/v1/object/public/social-media/{objectPath}";
+        }
+
+        private static bool TryCompressImageToJpeg(string filePath, int maxWidth, long quality, out byte[] jpegBytes)
+        {
+            jpegBytes = null;
+            try
+            {
+                using (var src = Image.FromFile(filePath))
+                {
+                    // Giữ đúng hướng xoay EXIF của ảnh chụp từ điện thoại
+                    if (src.PropertyIdList.Contains(0x0112))
+                    {
+                        PropertyItem prop = src.GetPropertyItem(0x0112);
+                        int orientation = BitConverter.ToUInt16(prop.Value, 0);
+                        if (orientation == 3) src.RotateFlip(RotateFlipType.Rotate180FlipNone);
+                        else if (orientation == 6) src.RotateFlip(RotateFlipType.Rotate90FlipNone);
+                        else if (orientation == 8) src.RotateFlip(RotateFlipType.Rotate270FlipNone);
+                    }
+
+                    int newW = src.Width;
+                    int newH = src.Height;
+                    if (src.Width > maxWidth)
+                    {
+                        newW = maxWidth;
+                        newH = (int)Math.Round(src.Height * ((double)maxWidth / src.Width));
+                    }
+
+                    using (var bmp = new Bitmap(newW, newH))
+                    using (var g = Graphics.FromImage(bmp))
+                    {
+                        g.Clear(Color.White); // Nền trắng nếu chuyển từ PNG trong suốt sang JPEG
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(src, 0, 0, newW, newH);
+
+                        ImageCodecInfo codec = ImageCodecInfo.GetImageEncoders()
+                            .First(c => c.FormatID == ImageFormat.Jpeg.Guid);
+                        using (var encParams = new EncoderParameters(1))
+                        {
+                            encParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
+                            using (var ms = new MemoryStream())
+                            {
+                                bmp.Save(ms, codec, encParams);
+                                jpegBytes = ms.ToArray();
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static async Task<string> SendRequestAsync(HttpMethod method, string relativePath, string jsonBody, string errorPrefix)
