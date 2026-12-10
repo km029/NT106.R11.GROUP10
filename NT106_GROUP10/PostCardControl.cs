@@ -10,9 +10,10 @@ namespace NT106_GROUP10
 {
     public partial class PostCardControl : UserControl
     {
-        private PostItem _post;
-        private bool _isTogglingLike = false;
+        private PostItem _post; // Dữ liệu bài viết đang gắn với thẻ này
+        private bool _isTogglingLike = false; // Cờ chặn spam nút Thích liên tục
 
+        // Các control phục vụ chế độ chỉnh sửa bài viết trực tiếp (Inline Editor)
         private Panel _pnlEditor;
         private ComboBox _cboEditPrivacy;
         private TextBox _txtEditCaption;
@@ -21,7 +22,9 @@ namespace NT106_GROUP10
         private bool _removeExistingImage;
         private bool _hasOwnedPostImage = false;
 
+        // Sự kiện báo cho HomeControl khi bài viết bị xóa hoặc ẩn khỏi bảng tin
         public event Action<PostCardControl> PostRemoved;
+        // Sự kiện mở hộp thoại bình luận, truyền kèm callback đồng bộ lại giao diện thẻ
         public event Action<PostItem, Action> CommentClicked;
 
         public PostCardControl()
@@ -29,18 +32,21 @@ namespace NT106_GROUP10
             InitializeComponent();
             this.DoubleBuffered = true;
 
+            // Bo góc thẻ bài viết, cắt tròn avatar tác giả và tạo hiệu ứng hover cho nút 3 chấm
             UiHelper.StyleCard(this, radius: 12, borderHex: "#CED0D4");
             UiHelper.StyleCircularAvatar(picAuthorAvatar);
             UiHelper.AddHoverEffect(lblOptions, Color.White, ColorTranslator.FromHtml("#F0F2F5"));
 
+            // Vẽ đường kẻ ngăn cách giữa dòng thống kê (lượt thích/bình luận) và 2 nút hành động
             pnlFooter.Paint += (s, e) =>
             {
                 using (var pen = new Pen(ColorTranslator.FromHtml("#CED0D4"), 1f))
                     e.Graphics.DrawLine(pen, 16, 34, pnlFooter.Width - 16, 34);
             };
 
-            BuildPostEditor();
+            BuildPostEditor(); // Khởi tạo sẵn khung chỉnh sửa bài viết (ẩn mặc định)
 
+            // Gắn sự kiện tương tác trên thẻ bài viết
             lblLikeStat.Cursor = Cursors.Hand;
             lblLikeStat.Click += async (s, e) => await ShowLikesListAsync();
             lblOptions.Click += LblOptions_Click;
@@ -49,6 +55,7 @@ namespace NT106_GROUP10
             lblCommentStat.Click += (s, e) => HandleCommentClick();
         }
 
+        // Hàm tiện ích tạo nhanh các nút bấm phẳng cho khung chỉnh sửa bài viết
         private Button CreateEditorButton(string text, Color backColor, Color foreColor, Point location, Size size)
         {
             var btn = new Button
@@ -66,6 +73,7 @@ namespace NT106_GROUP10
             return btn;
         }
 
+        // Xây dựng giao diện chỉnh sửa bài viết trực tiếp ngay trên thẻ
         private void BuildPostEditor()
         {
             _pnlEditor = new Panel { BackColor = Color.White, Dock = DockStyle.Top, Height = 142, Visible = false };
@@ -90,6 +98,7 @@ namespace NT106_GROUP10
                 Size = new Size(526, 62)
             };
 
+            // Nút chọn ảnh mới thay thế ảnh hiện tại
             var btnChangePhoto = CreateEditorButton("🖼️ Đổi / Thêm ảnh", ColorTranslator.FromHtml("#F0F2F5"), ColorTranslator.FromHtml("#16A34A"), new Point(16, 105), new Size(126, 28));
             btnChangePhoto.Click += (s, e) =>
             {
@@ -111,6 +120,7 @@ namespace NT106_GROUP10
                 }
             };
 
+            // Nút xóa bỏ ảnh khỏi bài viết
             _btnRemovePhoto = CreateEditorButton("✕ Xóa ảnh", Color.FromArgb(254, 226, 226), Color.FromArgb(220, 38, 38), new Point(148, 105), new Size(82, 28));
             _btnRemovePhoto.Click += (s, e) =>
             {
@@ -131,9 +141,11 @@ namespace NT106_GROUP10
 
             _pnlEditor.Controls.AddRange(new Control[] { _cboEditPrivacy, _txtEditCaption, btnChangePhoto, _btnRemovePhoto, btnCancel, btnSave });
             this.Controls.Add(_pnlEditor);
+            // Đặt khung chỉnh sửa ngay vị trí của pnlCaption
             this.Controls.SetChildIndex(_pnlEditor, this.Controls.GetChildIndex(pnlCaption));
         }
 
+        // Giải phóng bộ nhớ ảnh bài viết do control tự cấp phát
         private void DisposeOwnedPostImage()
         {
             if (_hasOwnedPostImage && picPostImage.Image != null)
@@ -144,6 +156,7 @@ namespace NT106_GROUP10
             _hasOwnedPostImage = false;
         }
 
+        // Đổ dữ liệu bài viết vào thẻ và tải song song avatar tác giả + ảnh bài viết
         internal async Task BindAsync(PostItem post)
         {
             _post = post;
@@ -166,6 +179,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Tự động tính chiều cao thẻ bài viết theo nội dung/ảnh thực tế và cập nhật số liệu Like/Comment
         public void RefreshLayoutAndStats()
         {
             if (_post == null || IsDisposed) return;
@@ -173,6 +187,7 @@ namespace NT106_GROUP10
             lblTime.Text = SupabaseHomeService.FormatRelativeTime(_post.CreatedAt)
                          + " • " + SupabaseHomeService.FormatPrivacyBadge(_post.Privacy);
 
+            // Ẩn khung caption nếu bài chỉ có ảnh hoặc đang mở khung sửa bài
             if (_pnlEditor.Visible || string.IsNullOrWhiteSpace(_post.Caption))
             {
                 pnlCaption.Visible = false;
@@ -190,6 +205,7 @@ namespace NT106_GROUP10
                 : !string.IsNullOrWhiteSpace(_post.ImageUrl);
             picPostImage.Visible = hasImage;
 
+            // Cộng dồn chiều cao các phần đang hiển thị để thẻ bài viết co giãn vừa khít nội dung
             int captionAreaHeight = _pnlEditor.Visible ? _pnlEditor.Height : (pnlCaption.Visible ? pnlCaption.Height : 0);
             this.Height = pnlHeader.Height + captionAreaHeight + (hasImage ? picPostImage.Height : 0) + pnlFooter.Height + 3;
 
@@ -199,6 +215,7 @@ namespace NT106_GROUP10
             lblCommentStat.Text = _post.CommentCount + " bình luận";
         }
 
+        // Hiển thị danh sách tên những người đã nhấn thích bài viết
         private async Task ShowLikesListAsync()
         {
             if (_post == null) return;
@@ -216,6 +233,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Mở menu tùy chọn (•••): phân quyền Sửa/Xóa nếu là chủ bài viết, ngược lại chỉ cho Ẩn bài
         private void LblOptions_Click(object sender, EventArgs e)
         {
             var menu = new ContextMenuStrip { Font = new Font("Segoe UI", 9.5F) };
@@ -239,6 +257,7 @@ namespace NT106_GROUP10
             menu.Show(lblOptions, new Point(0, lblOptions.Height));
         }
 
+        // Chuyển thẻ bài viết sang chế độ chỉnh sửa
         private void EnterEditMode()
         {
             _pendingNewImagePath = null;
@@ -258,6 +277,7 @@ namespace NT106_GROUP10
             _txtEditCaption.Focus();
         }
 
+        // Thoát chế độ chỉnh sửa và khôi phục lại ảnh gốc của bài viết (nếu người dùng bấm Hủy)
         private async Task ExitEditModeAsync()
         {
             _pnlEditor.Visible = false;
@@ -286,6 +306,7 @@ namespace NT106_GROUP10
             RefreshLayoutAndStats();
         }
 
+        // Lưu thông tin bài viết sau khi chỉnh sửa lên Supabase
         private async Task SaveEditedPostAsync(Button btnSave)
         {
             string newCaption = _txtEditCaption.Text.Trim();
@@ -327,6 +348,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Xóa bài viết trên Supabase và báo HomeControl gỡ thẻ khỏi giao diện
         private async Task HandleDeletePostAsync()
         {
             if (MessageBox.Show("Bạn có chắc muốn xóa bài viết này?", "Xác nhận xóa", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
@@ -343,13 +365,17 @@ namespace NT106_GROUP10
             }
         }
 
+        // Xử lý nhấn nút Thích theo kỹ thuật Optimistic UI (cập nhật giao diện ngay, lỗi thì hoàn tác)
         private async Task HandleLikeClickAsync()
         {
             if (_post == null || _isTogglingLike) return;
             _isTogglingLike = true;
 
+            // Lưu trạng thái cũ để khôi phục nếu gọi API lỗi
             bool prevLiked = _post.IsLiked;
             int prevCount = _post.LikeCount;
+
+            // Cập nhật giao diện ngay lập tức để tạo cảm giác phản hồi tức thì
             _post.IsLiked = !_post.IsLiked;
             _post.LikeCount += _post.IsLiked ? 1 : -1;
             RefreshLayoutAndStats();
@@ -366,6 +392,7 @@ namespace NT106_GROUP10
             }
             catch
             {
+                // Hoàn tác trạng thái nếu thất bại
                 _post.IsLiked = prevLiked;
                 _post.LikeCount = prevCount;
                 if (!IsDisposed) RefreshLayoutAndStats();
@@ -376,6 +403,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Phát sự kiện yêu cầu mở hộp thoại bình luận
         private void HandleCommentClick()
         {
             if (_post == null) return;

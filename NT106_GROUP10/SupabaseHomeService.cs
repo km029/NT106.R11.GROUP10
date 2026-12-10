@@ -21,6 +21,7 @@ namespace NT106_GROUP10
         [DllImport("winmm.dll", CharSet = CharSet.Auto)]
         private static extern int mciSendString(string command, StringBuilder buffer, int bufferSize, IntPtr hwndCallback);
 
+        // Giải mã JWT payload lấy user id ("sub")
         public static string GetCurrentUserId()
         {
             string token = SupabaseAuthService.AccessToken;
@@ -90,6 +91,7 @@ namespace NT106_GROUP10
                         ImageCache[url] = bytes;
                 }
 
+                // Tạo Bitmap mới để tách khỏi vòng đời MemoryStream
                 using (var ms = new MemoryStream(bytes))
                 using (var temp = Image.FromStream(ms))
                 {
@@ -126,6 +128,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Đo thời lượng video cục bộ thông qua Win32 MCI
         public static int GetVideoDurationSeconds(string filePath)
         {
             string alias = "vid_" + Guid.NewGuid().ToString("N");
@@ -167,7 +170,6 @@ namespace NT106_GROUP10
             {
                 request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
                 request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
-                
 
                 var content = new ByteArrayContent(File.ReadAllBytes(localFilePath));
                 content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
@@ -241,7 +243,6 @@ namespace NT106_GROUP10
         {
             return SendRequestAsync(HttpMethod.Delete, "/rest/v1/stories?id=eq." + storyId, null, "Lỗi xóa Story");
         }
-
 
         public static async Task<ToggleLikeResult> GetStoryLikeInfoAsync(string storyId)
         {

@@ -8,23 +8,26 @@ namespace NT106_GROUP10
 {
     public partial class CreatePostBox : UserControl
     {
-        private string _selectedImagePath;
+        private string _selectedImagePath; // Đường dẫn ảnh cục bộ người dùng chọn từ máy
         private string _placeholder = "Bạn đang nghĩ gì thế?";
-        private readonly ComboBox _cboPrivacy;
-        private bool _isPosting = false;
+        private readonly ComboBox _cboPrivacy; // Dropdown chọn quyền riêng tư bài viết
+        private bool _isPosting = false; // Cờ chống bấm nút Đăng nhiều lần liên tiếp
 
+        // Sự kiện báo cho HomeControl biết đã đăng bài xong để tải lại bảng tin
         public event Func<Task> PostCreated;
 
         public CreatePostBox()
         {
             InitializeComponent();
-            this.DoubleBuffered = true;
+            this.DoubleBuffered = true; // Chống nhấp nháy giao diện
             this.AutoScaleMode = AutoScaleMode.Dpi;
 
+            // Bo góc khung thẻ, ô nhập liệu và cắt avatar thành hình tròn
             UiHelper.StyleCard(this, radius: 12, borderHex: "#CED0D4");
             UiHelper.StyleCard(pnlInputWrap, radius: 18, borderHex: "#F0F2F5");
             UiHelper.StyleCircularAvatar(picMyAvatar);
 
+            // Khởi tạo ComboBox chọn chế độ hiển thị (Công khai / Bạn bè / Chỉ mình tôi)
             _cboPrivacy = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
@@ -38,6 +41,7 @@ namespace NT106_GROUP10
             _cboPrivacy.SelectedIndex = 0;
             this.Controls.Add(_cboPrivacy);
 
+            // Vẽ đường kẻ ngang ngăn cách giữa ô nhập liệu/ảnh xem trước với thanh nút bấm bên dưới
             this.Paint += (s, e) =>
             {
                 int lineY = picPreview.Visible ? picPreview.Bottom + 10 : pnlInputWrap.Bottom + 10;
@@ -45,6 +49,7 @@ namespace NT106_GROUP10
                     e.Graphics.DrawLine(pen, 16, lineY, this.Width - 16, lineY);
             };
 
+            // Xử lý hiệu ứng chữ mờ (Placeholder) cho ô nhập nội dung bài viết
             txtCaption.GotFocus += (s, e) =>
             {
                 if (txtCaption.Text == _placeholder)
@@ -62,14 +67,17 @@ namespace NT106_GROUP10
                 }
             };
 
+            // Gắn sự kiện chọn ảnh, xóa ảnh xem trước và đăng bài
             btnPickImage.Click += BtnPickImage_Click;
             btnRemoveImage.Click += (s, e) => ToggleImagePreview(null);
             btnPost.Click += async (s, e) => await HandlePostAsync();
 
+            // Tự động căn chỉnh vị trí các nút khi khung thay đổi kích thước
             this.Resize += (s, e) => LayoutControls();
             LayoutControls();
         }
 
+        // Tính toán lại vị trí, kích thước các nút và chiều cao tổng của hộp đăng bài
         private void LayoutControls()
         {
             if (IsDisposed || pnlInputWrap == null || _cboPrivacy == null) return;
@@ -83,6 +91,7 @@ namespace NT106_GROUP10
             picPreview.Left = padX;
             picPreview.Width = Math.Max(200, this.ClientSize.Width - padX * 2);
 
+            // Đo độ rộng chữ thực tế để nút không bị cắt chữ ở các màn hình DPI khác nhau
             int privacyWidth = TextRenderer.MeasureText("🔒 Chỉ mình tôi", _cboPrivacy.Font).Width + 34;
             _cboPrivacy.Width = Math.Max(134, privacyWidth);
 
@@ -95,6 +104,7 @@ namespace NT106_GROUP10
             int removeWidth = Math.Max(84, TextRenderer.MeasureText(btnRemoveImage.Text, btnRemoveImage.Font).Width + 18);
             btnRemoveImage.Width = removeWidth;
 
+            // Nếu đang hiện ảnh xem trước thì đẩy hàng nút bấm xuống dưới ảnh
             int barTop = picPreview.Visible ? picPreview.Bottom + 20 : pnlInputWrap.Bottom + 20;
 
             btnPickImage.Location = new Point(padX, barTop);
@@ -107,9 +117,10 @@ namespace NT106_GROUP10
             );
 
             this.Height = btnPost.Bottom + 12;
-            this.Invalidate();
+            this.Invalidate(); // Vẽ lại đường kẻ ngang
         }
 
+        // Chuyển lựa chọn trên ComboBox thành mã lưu xuống database Supabase
         private string GetSelectedPrivacyCode()
         {
             switch (_cboPrivacy.SelectedIndex)
@@ -120,6 +131,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Nạp tên hiển thị và avatar của người dùng đang đăng nhập từ UserSession
         public async Task LoadMyProfileAsync()
         {
             string name = !string.IsNullOrWhiteSpace(UserSession.DisplayName) ? UserSession.DisplayName : UserSession.Username;
@@ -134,6 +146,7 @@ namespace NT106_GROUP10
             if (avatar != null && !IsDisposed) picMyAvatar.Image = avatar;
         }
 
+        // Mở hộp thoại chọn file ảnh từ máy tính
         private void BtnPickImage_Click(object sender, EventArgs e)
         {
             using (var ofd = new OpenFileDialog())
@@ -144,6 +157,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Bật/tắt khung xem trước ảnh (đọc qua MemoryStream để tránh khóa file gốc trên ổ cứng)
         private void ToggleImagePreview(string filePath)
         {
             picPreview.Image?.Dispose();
@@ -162,6 +176,7 @@ namespace NT106_GROUP10
             LayoutControls();
         }
 
+        // Xử lý quy trình đăng bài: Upload ảnh lên Storage -> Lưu bài viết vào DB -> Reset giao diện
         private async Task HandlePostAsync()
         {
             if (_isPosting) return;
@@ -178,12 +193,15 @@ namespace NT106_GROUP10
             btnPost.BackColor = ColorTranslator.FromHtml("#60A5FA");
             try
             {
+                // Bước 1: Nếu có chọn ảnh thì upload lên bucket "posts" trên Supabase Storage trước để lấy URL
                 string imageUrl = !string.IsNullOrEmpty(_selectedImagePath)
                     ? await SupabaseHomeService.UploadMediaAsync(_selectedImagePath, "posts")
                     : null;
 
+                // Bước 2: Gọi API lưu bản ghi bài viết mới vào bảng posts
                 await SupabaseHomeService.CreatePostAsync(caption, imageUrl, GetSelectedPrivacyCode());
 
+                // Bước 3: Đặt lại trạng thái trống cho khung đăng bài và báo HomeControl tải lại bảng tin
                 txtCaption.Text = _placeholder;
                 txtCaption.ForeColor = Color.FromArgb(101, 103, 107);
                 _cboPrivacy.SelectedIndex = 0;

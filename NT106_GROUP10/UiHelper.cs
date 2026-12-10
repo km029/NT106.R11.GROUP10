@@ -12,6 +12,7 @@ namespace NT106_GROUP10
             if (ctrl == null) return;
             Color borderColor = ColorTranslator.FromHtml(borderHex);
 
+            // Vẽ tùy chỉnh cho Button để bo góc mịn và đổi màu khi hover
             if (ctrl is Button btn)
             {
                 Color fillNormal = btn.BackColor;
@@ -58,6 +59,7 @@ namespace NT106_GROUP10
                 return;
             }
 
+            // Cắt Region bo góc và vẽ viền khử răng cưa cho Panel/UserControl
             void ApplyMask()
             {
                 if (ctrl.Width <= 2 || ctrl.Height <= 2) return;
@@ -125,6 +127,7 @@ namespace NT106_GROUP10
                     }
                 }
 
+                // Vẽ viền gradient Story hoặc viền đơn sắc
                 if (hasStoryRing)
                 {
                     RectangleF ringRect = new RectangleF(1.2f, 1.2f, pic.Width - 3.4f, pic.Height - 3.4f);
@@ -146,6 +149,7 @@ namespace NT106_GROUP10
                     }
                 }
 
+                // Vẽ chấm xanh biểu thị trạng thái online
                 if (showOnlineDot)
                 {
                     float dotSize = Math.Max(9f, pic.Width * 0.26f);

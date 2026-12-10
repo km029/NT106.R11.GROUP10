@@ -12,8 +12,11 @@ namespace NT106_GROUP10
     {
         private List<StoryItem> _stories = new List<StoryItem>();
         private int _currentIndex = 0;
+
+        // Danh sách Story của riêng người dùng hiện tại để chia đoạn thanh tiến trình
         private List<StoryItem> _currentUserStories = new List<StoryItem>();
         private int _currentUserStoryIndex = 0;
+
         private int _elapsedMs = 0;
         private int _totalMs = 5000;
         private bool _isPaused = false;
@@ -31,6 +34,7 @@ namespace NT106_GROUP10
             this.DoubleBuffered = true;
             this.SetStyle(ControlStyles.Selectable | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
 
+            // Bật DoubleBuffer cho các panel con để tránh nhấp nháy khi vẽ thanh tiến trình
             EnableDoubleBuffer(pnlProgressBar);
             EnableDoubleBuffer(pnlCardTop);
             EnableDoubleBuffer(pnlCard);
@@ -45,6 +49,7 @@ namespace NT106_GROUP10
             UiHelper.StyleCard(lblStoryLikes, radius: 17, borderHex: "#3A3A3A");
             UiHelper.StyleCard(btnLikeStory, radius: 17, borderHex: "#3A3A3A");
 
+            // Nhúng trình phát Windows Media Player ActiveX
             _videoPlayer = new EmbeddedVideoPlayer { Dock = DockStyle.Fill };
             pnlVideoHost.Controls.Add(_videoPlayer);
 
@@ -130,6 +135,7 @@ namespace NT106_GROUP10
             _currentUserStoryIndex = idx >= 0 ? idx : 0;
         }
 
+        // Căn giữa khung Story theo tỷ lệ 9:16 và đặt 2 nút điều hướng hai bên
         private void LayoutStage()
         {
             int marginV = 28;
@@ -263,6 +269,7 @@ namespace NT106_GROUP10
                 lblAuthor.Text = story.AuthorName;
                 lblTime.Text = SupabaseHomeService.FormatRelativeTime(story.CreatedAt);
 
+                // Phân quyền: chủ tin được xóa và xem tổng lượt thích; người khác thấy nút thả tim
                 string myId = SupabaseHomeService.GetCurrentUserId();
                 bool isMyStory = !string.IsNullOrEmpty(story.UserId) &&
                                  string.Equals(story.UserId, myId, StringComparison.OrdinalIgnoreCase);
@@ -294,6 +301,7 @@ namespace NT106_GROUP10
                     pnlVideoHost.CreateControl();
                     _videoPlayer.EnsureInitialized();
 
+                    // Tải video về tệp tạm cục bộ để ActiveX phát mượt và đo chính xác thời lượng
                     string downloaded = await SupabaseHomeService.DownloadVideoToTempAsync(story.MediaUrl);
                     if (IsDisposed || !this.Visible)
                     {
@@ -459,6 +467,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Trì hoãn xóa tệp tạm 1.5s để Windows Media Player nhả khóa file
         private static void ScheduleFileDelete(string filePath)
         {
             if (string.IsNullOrEmpty(filePath)) return;
@@ -482,6 +491,7 @@ namespace NT106_GROUP10
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
+        // Bọc điều khiển ActiveX Windows Media Player
         private class EmbeddedVideoPlayer : AxHost
         {
             private dynamic _ocx;
@@ -567,6 +577,7 @@ namespace NT106_GROUP10
 
             public bool IsPlaying()
             {
+                // playState: 3 = Playing, 8 = MediaEnded
                 try { return _ocx != null && (int)_ocx.playState == 3; }
                 catch { return false; }
             }

@@ -10,7 +10,7 @@ namespace NT106_GROUP10
         private UserSearchResult _friend;
         public string FriendUserId { get; private set; }
 
-        // Phát sinh khi bấm vào bạn bè ở danh sách Trang chủ.
+        // Phát sinh khi bấm vào thẻ bạn bè ở cột bên phải Trang chủ để mở trang cá nhân của họ
         internal event Action<UserSearchResult> FriendClicked;
 
         public FriendItemControl()
@@ -19,11 +19,13 @@ namespace NT106_GROUP10
             this.Size = new Size(245, 54);
             this.DoubleBuffered = true;
 
+            // Hiệu ứng đổi màu nền khi di chuột qua thẻ bạn bè
             Color normal = ColorTranslator.FromHtml("#F0F2F5");
             Color hover = ColorTranslator.FromHtml("#E4E6EB");
             this.BackColor = normal;
             UiHelper.AddHoverEffect(this, normal, hover);
 
+            // Gắn sự kiện click cho toàn bộ thẻ và các label/avatar bên trong để mở trang cá nhân bạn bè
             EventHandler openProfile = (s, e) =>
             {
                 if (_friend != null)
@@ -39,6 +41,7 @@ namespace NT106_GROUP10
             lblStatus.Click += openProfile;
         }
 
+        // Gán tên, trạng thái hoạt động (online/offline), vẽ chấm xanh trên avatar và tải ảnh đại diện
         internal async Task BindAsync(UserSearchResult friend)
         {
             _friend = friend;
@@ -51,6 +54,7 @@ namespace NT106_GROUP10
                 ? Color.FromArgb(22, 163, 74)
                 : Color.FromArgb(156, 163, 175);
 
+            // Cắt tròn avatar và vẽ thêm chấm xanh lá góc dưới nếu người bạn đang online
             UiHelper.StyleCircularAvatar(picAvatar, hasStoryRing: false, showOnlineDot: isOnline);
 
             Image avatar = await SupabaseHomeService.LoadImageFromUrlAsync(friend.AvatarUrl);

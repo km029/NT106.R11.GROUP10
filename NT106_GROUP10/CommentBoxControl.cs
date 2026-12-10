@@ -9,7 +9,7 @@ namespace NT106_GROUP10
     public partial class CommentBoxControl : UserControl
     {
         private PostItem _post;
-        private Action _onPostSynced;
+        private Action _onPostSynced; // Callback cập nhật lại số Like/Comment trên PostCardControl phía ngoài
         private bool _isTogglingLike = false;
 
         public event Action CloseRequested;
@@ -19,12 +19,14 @@ namespace NT106_GROUP10
             InitializeComponent();
             this.DoubleBuffered = true;
 
+            // Bo góc hộp thoại modal, khung nhập bình luận, nút đóng và cắt avatar tròn
             UiHelper.StyleCard(this, radius: 14, borderHex: "#CED0D4");
             UiHelper.StyleCard(pnlInputPill, radius: 18, borderHex: "#F0F2F5");
             UiHelper.StyleCard(btnClose, radius: 17, borderHex: "#E4E6EB");
             UiHelper.StyleCircularAvatar(picPostAuthorAvatar);
             UiHelper.StyleCircularAvatar(picMyAvatar);
 
+            // Vẽ các đường kẻ phân chia tiêu đề trên, thanh nhập liệu dưới và khu vực nút Thích/Bình luận
             pnlTop.Paint += (s, e) =>
             {
                 using (var pen = new Pen(ColorTranslator.FromHtml("#E4E6EB"), 1f))
@@ -44,6 +46,7 @@ namespace NT106_GROUP10
                 }
             };
 
+            // Bấm vào số lượt thích để xem danh sách người đã thích
             lblPostStats.Cursor = Cursors.Hand;
             lblPostStats.Click += async (s, e) =>
             {
@@ -62,6 +65,7 @@ namespace NT106_GROUP10
                 }
             };
 
+            // Gắn sự kiện đóng hộp thoại, thích bài viết và gửi bình luận (bằng nút hoặc phím Enter)
             btnClose.Click += (s, e) =>
             {
                 this.Visible = false;
@@ -74,12 +78,13 @@ namespace NT106_GROUP10
             {
                 if (e.KeyCode == Keys.Enter)
                 {
-                    e.SuppressKeyPress = true;
+                    e.SuppressKeyPress = true; // Chặn tiếng "bíp" mặc định của WinForms khi nhấn Enter
                     await SendCommentAsync();
                 }
             };
         }
 
+        // Hiển thị CommentBoxControl dưới dạng cửa sổ Modal kèm lớp nền đen mờ phủ lên Form chính
         public static void ShowModal(IWin32Window owner, PostItem post, Action onPostSynced)
         {
             Form parentForm = owner as Form ?? Control.FromHandle(owner.Handle)?.FindForm();
@@ -87,6 +92,7 @@ namespace NT106_GROUP10
 
             bool isClosing = false;
 
+            // Form nền đen mờ (Opacity = 0.45) che phủ toàn bộ cửa sổ chính
             var backdrop = new Form
             {
                 FormBorderStyle = FormBorderStyle.None,
@@ -97,6 +103,7 @@ namespace NT106_GROUP10
                 ShowInTaskbar = false
             };
 
+            // Form chứa hộp thoại bình luận, dùng TransparencyKey để làm trong suốt phần viền ngoài góc bo tròn
             var modalForm = new Form
             {
                 FormBorderStyle = FormBorderStyle.None,
@@ -115,6 +122,7 @@ namespace NT106_GROUP10
             );
             modalForm.Controls.Add(commentBox);
 
+            // Hàm đóng đồng thời cả hộp thoại và lớp nền mờ, mở khóa lại Form chính
             void CloseModal()
             {
                 if (isClosing) return;
@@ -139,6 +147,7 @@ namespace NT106_GROUP10
                 }
             }
 
+            // Bấm ra vùng nền đen bên ngoài hoặc nhấn phím ESC để đóng hộp thoại
             backdrop.MouseDown += (s, e) => CloseModal();
             commentBox.CloseRequested += CloseModal;
             modalForm.FormClosed += (s, e) => CloseModal();
@@ -151,11 +160,12 @@ namespace NT106_GROUP10
                 }
             };
 
-            parentForm.Enabled = false;
+            parentForm.Enabled = false; // Khóa tương tác với Form chính phía sau
 
             backdrop.Show(parentForm);
             modalForm.Show(backdrop);
 
+            // Tải nội dung bài viết và danh sách bình luận ngay khi hộp thoại hiển thị
             modalForm.Shown += async (s, e) =>
             {
                 if (!commentBox.IsDisposed)
@@ -163,6 +173,7 @@ namespace NT106_GROUP10
             };
         }
 
+        // Nạp thông tin bài viết xem trước và tải song song hình ảnh + danh sách bình luận
         public async Task OpenAsync(PostItem post, Action onPostSynced)
         {
             _post = post;
@@ -174,6 +185,7 @@ namespace NT106_GROUP10
                              + "  •  " + SupabaseHomeService.FormatPrivacyBadge(post.Privacy);
             txtComment.Clear();
 
+            // Sắp xếp lại chiều cao phần xem trước bài viết tùy theo việc có caption hay ảnh không
             int currentY = 48;
             if (string.IsNullOrWhiteSpace(post.Caption))
             {
@@ -207,6 +219,7 @@ namespace NT106_GROUP10
             this.BringToFront();
             txtComment.Focus();
 
+            // Tải đồng thời 3 ảnh và danh sách bình luận từ Supabase
             Task<Image> postAvatarTask = SupabaseHomeService.LoadImageFromUrlAsync(post.AuthorAvatar);
             Task<Image> myAvatarTask = SupabaseHomeService.LoadImageFromUrlAsync(UserSession.AvatarUrl);
             Task<Image> postImgTask = string.IsNullOrWhiteSpace(post.ImageUrl)
@@ -221,6 +234,7 @@ namespace NT106_GROUP10
             if (postImgTask.Result != null) picPostImage.Image = postImgTask.Result;
         }
 
+        // Cập nhật trạng thái nút Thích và số lượt tương tác trong hộp thoại
         private void UpdatePostStatsUi()
         {
             if (_post == null) return;
@@ -231,6 +245,7 @@ namespace NT106_GROUP10
                 : ColorTranslator.FromHtml("#65676B");
         }
 
+        // Xử lý Thích bài viết ngay trong hộp thoại và đồng bộ ngược lại PostCardControl
         private async Task HandleModalLikeAsync()
         {
             if (_post == null || _isTogglingLike) return;
@@ -267,6 +282,7 @@ namespace NT106_GROUP10
             }
         }
 
+        // Tải danh sách bình luận từ Supabase và hiển thị bằng các CommentItemControl
         private async Task LoadCommentsAsync()
         {
             List<CommentItem> comments = await SupabaseHomeService.GetCommentsAsync(_post.Id);
@@ -277,6 +293,7 @@ namespace NT106_GROUP10
             _onPostSynced?.Invoke();
 
             flpBody.SuspendLayout();
+            // Xóa các bình luận cũ nhưng giữ lại khung xem trước bài viết pnlPostPreview ở trên cùng
             for (int i = flpBody.Controls.Count - 1; i >= 0; i--)
             {
                 if (flpBody.Controls[i] != pnlPostPreview)
@@ -303,6 +320,7 @@ namespace NT106_GROUP10
                 foreach (var c in comments)
                 {
                     var item = new CommentItemControl();
+                    // Khi xóa 1 bình luận thì tự động nạp lại danh sách và cập nhật số lượng
                     item.CommentDeleted += async () => await LoadCommentsAsync();
                     flpBody.Controls.Add(item);
                     _ = item.BindAsync(c);
@@ -312,6 +330,7 @@ namespace NT106_GROUP10
             flpBody.ResumeLayout();
         }
 
+        // Gửi bình luận mới lên Supabase và cuộn xuống bình luận vừa đăng
         private async Task SendCommentAsync()
         {
             if (string.IsNullOrWhiteSpace(txtComment.Text) || _post == null) return;

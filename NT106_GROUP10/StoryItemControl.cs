@@ -17,10 +17,13 @@ namespace NT106_GROUP10
         {
             InitializeComponent();
             this.DoubleBuffered = true;
+
+            // Bo tròn avatar kèm viền gradient Story
             UiHelper.StyleCircularAvatar(picAvatar, hasStoryRing: true);
             CenterElements();
             this.Resize += (s, e) => CenterElements();
 
+            // Gắn sự kiện click chung cho toàn bộ thẻ
             EventHandler clickHandler = async (s, e) => await HandleClickAsync();
             this.Click += clickHandler;
             picAvatar.Click += clickHandler;
@@ -75,6 +78,7 @@ namespace NT106_GROUP10
 
         private async Task HandleClickAsync()
         {
+            // Trường hợp 1: Mở xem Story
             if (!_isAddButton)
             {
                 if (_story != null)
@@ -84,6 +88,7 @@ namespace NT106_GROUP10
                 return;
             }
 
+            // Trường hợp 2: Chọn ảnh/video và đăng Story mới
             using (var ofd = new OpenFileDialog())
             {
                 ofd.Title = $"Chọn ảnh hoặc video (tối đa {SupabaseHomeService.MaxStoryVideoSeconds} giây)";
