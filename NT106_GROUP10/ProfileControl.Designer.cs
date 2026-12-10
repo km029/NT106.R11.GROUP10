@@ -26,8 +26,8 @@
             this.ChangeAvatar = new System.Windows.Forms.Button();
             this.lblFriendsCount = new System.Windows.Forms.Label();
             this.lblPostsCount = new System.Windows.Forms.Label();
+            this.lblUserName = new System.Windows.Forms.Label();
             this.lblAccountName = new System.Windows.Forms.Label();
-            this.lblUsername = new System.Windows.Forms.Label();
             this.Avatar = new System.Windows.Forms.PictureBox();
             this.timer1 = new System.Windows.Forms.Timer(this.components);
             this.Card.SuspendLayout();
@@ -48,8 +48,8 @@
             this.Card.Controls.Add(this.ChangeAvatar);
             this.Card.Controls.Add(this.lblFriendsCount);
             this.Card.Controls.Add(this.lblPostsCount);
+            this.Card.Controls.Add(this.lblUserName);
             this.Card.Controls.Add(this.lblAccountName);
-            this.Card.Controls.Add(this.lblUsername);
             this.Card.Controls.Add(this.Avatar);
             this.Card.Location = new System.Drawing.Point(123, 20);
             this.Card.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
@@ -85,7 +85,7 @@
             this.flpContent.Location = new System.Drawing.Point(29, 295);
             this.flpContent.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.flpContent.Name = "flpContent";
-            this.flpContent.Padding = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.flpContent.Padding = new System.Windows.Forms.Padding(4);
             this.flpContent.Size = new System.Drawing.Size(815, 352);
             this.flpContent.TabIndex = 11;
             this.flpContent.WrapContents = false;
@@ -198,31 +198,31 @@
             this.lblPostsCount.Text = "0 bài viết";
             this.lblPostsCount.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
+            // lblUserName
+            // 
+            this.lblUserName.AutoEllipsis = true;
+            this.lblUserName.BackColor = System.Drawing.Color.White;
+            this.lblUserName.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+            this.lblUserName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(51)))), ((int)(((byte)(75)))));
+            this.lblUserName.Location = new System.Drawing.Point(235, 84);
+            this.lblUserName.Name = "lblUserName";
+            this.lblUserName.Size = new System.Drawing.Size(579, 30);
+            this.lblUserName.TabIndex = 16;
+            this.lblUserName.Text = "Username";
+            this.lblUserName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // lblAccountName
             // 
             this.lblAccountName.AutoEllipsis = true;
             this.lblAccountName.BackColor = System.Drawing.Color.White;
-            this.lblAccountName.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+            this.lblAccountName.Font = new System.Drawing.Font("Segoe UI", 25F, System.Drawing.FontStyle.Bold);
             this.lblAccountName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(51)))), ((int)(((byte)(75)))));
-            this.lblAccountName.Location = new System.Drawing.Point(235, 84);
+            this.lblAccountName.Location = new System.Drawing.Point(229, 34);
             this.lblAccountName.Name = "lblAccountName";
-            this.lblAccountName.Size = new System.Drawing.Size(579, 30);
-            this.lblAccountName.TabIndex = 16;
+            this.lblAccountName.Size = new System.Drawing.Size(579, 48);
+            this.lblAccountName.TabIndex = 17;
             this.lblAccountName.Text = "Tên hiển thị";
             this.lblAccountName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // lblUsername
-            // 
-            this.lblUsername.AutoEllipsis = true;
-            this.lblUsername.BackColor = System.Drawing.Color.White;
-            this.lblUsername.Font = new System.Drawing.Font("Segoe UI", 25F, System.Drawing.FontStyle.Bold);
-            this.lblUsername.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(35)))), ((int)(((byte)(51)))), ((int)(((byte)(75)))));
-            this.lblUsername.Location = new System.Drawing.Point(229, 34);
-            this.lblUsername.Name = "lblUsername";
-            this.lblUsername.Size = new System.Drawing.Size(579, 48);
-            this.lblUsername.TabIndex = 17;
-            this.lblUsername.Text = "Username";
-            this.lblUsername.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // Avatar
             // 
@@ -252,8 +252,8 @@
 
         private System.Windows.Forms.Panel Card;
         private System.Windows.Forms.PictureBox Avatar;
-        private System.Windows.Forms.Label lblUsername;
         private System.Windows.Forms.Label lblAccountName;
+        private System.Windows.Forms.Label lblUserName;
         private System.Windows.Forms.Label lblPostsCount;
         private System.Windows.Forms.Label lblFriendsCount;
         private System.Windows.Forms.Button ChangeAvatar;

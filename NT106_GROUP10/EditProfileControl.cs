@@ -20,6 +20,17 @@ namespace NT106_GROUP10
 
         private void SetupInstaStyle()
         {
+            // Tô nền xanh trắng nhạt, bo góc và vẽ viền mảnh cho pnlContainer
+            pnlContainer.BackColor = Color.FromArgb(246, 249, 255);
+            SetRounded(pnlContainer, 20);
+            pnlContainer.Paint += (s, e) => DrawBorder(pnlContainer, e.Graphics, 20);
+
+            // Chuyển cả 4 ô nhập sang nền trắng có viền mảnh để nổi bật trên nền pnlContainer
+            pnlDisplayNameBox.BackColor = Color.White;
+            txtDisplayName.BackColor = Color.White;
+            pnlUsernameBox.BackColor = Color.White;
+            txtUsername.BackColor = Color.White;
+
             SetRounded(btnSave, 10);
             SetRounded(btnBack, 10);
             SetRounded(pnlDisplayNameBox, 14);
@@ -27,12 +38,15 @@ namespace NT106_GROUP10
             SetRounded(pnlBioBox, 14);
             SetRounded(pnlGenderBox, 14);
 
+            pnlDisplayNameBox.Paint += (s, e) => DrawBorder(pnlDisplayNameBox, e.Graphics, 14);
+            pnlUsernameBox.Paint += (s, e) => DrawBorder(pnlUsernameBox, e.Graphics, 14);
             pnlBioBox.Paint += (s, e) => DrawBorder(pnlBioBox, e.Graphics, 14);
             pnlGenderBox.Paint += (s, e) => DrawBorder(pnlGenderBox, e.Graphics, 14);
 
             if (cboGender.Items.Count > 0)
                 cboGender.SelectedIndex = 0;
         }
+
 
         public void LoadData(string username, string displayName, string bio = "", string gender = "Không muốn tiết lộ")
         {

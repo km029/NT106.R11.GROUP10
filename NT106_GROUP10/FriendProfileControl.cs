@@ -26,6 +26,9 @@ namespace NT106_GROUP10
         // Phát sinh khi hủy kết bạn thành công để trang cá nhân cập nhật lại.
         internal event EventHandler FriendRemoved;
 
+        // Sự kiện phát sinh khi bấm nút "Nhắn tin"
+        internal event Action<UserSearchResult> MessageRequested;
+
         public FriendProfileControl()
         {
             InitializeComponent();
@@ -36,12 +39,21 @@ namespace NT106_GROUP10
             UiHelper.StyleCircularAvatar(picAvatar);
             SetRounded(btnBack, 10);
             SetRounded(btnAction, 12);
+
+            //Bo góc cho nút Nhắn tin
+            if (btnMessage != null)
+                SetRounded(btnMessage, 12);
         }
 
         // =========================
         // SỰ KIỆN GIAO DIỆN
         // =========================
 
+        private void btnMessage_Click(object sender, EventArgs e)
+        {
+            if (_user == null) return;
+            MessageRequested?.Invoke(_user);
+        }
         private void btnBack_Click(object sender, EventArgs e)
         {
             BackRequested?.Invoke(this, EventArgs.Empty);
@@ -60,7 +72,8 @@ namespace NT106_GROUP10
 
         private void flpPosts_Resize(object sender, EventArgs e)
         {
-            ResizePostCards();
+            // Chỉnh nhẹ: gọi CenterPostCards() để căn giữa bài viết nguyên bản.
+            CenterPostCards();
         }
 
         private void FriendProfileControl_Resize(object sender, EventArgs e)
@@ -71,13 +84,21 @@ namespace NT106_GROUP10
         {
             if (pnlHeader == null || lblName == null) return;
 
-            int infoWidth = Math.Max(80, pnlHeader.Width - 156 - 200);
+            int rightButtonsSpace = (btnMessage != null && btnMessage.Visible)
+                ? (btnAction.Width + btnMessage.Width + 32)
+                : (btnAction.Width + 24);
+            int infoWidth = Math.Max(80, pnlHeader.Width - picAvatar.Right - 28 - rightButtonsSpace);
+
             lblName.Width = infoWidth;
             lblUsername.Width = infoWidth;
             lblStatus.Width = infoWidth;
             lblStats.Width = infoWidth;
-            lblBio.Width = Math.Max(120, pnlHeader.Width - 156 - 28);
-            btnAction.Left = Math.Max(0, pnlHeader.Width - 164);
+            lblBio.Width = Math.Max(120, pnlHeader.Width - picAvatar.Right - 48);
+
+            // Căn thẳng 2 nút bên góc phải, cách nhau 12px
+            btnAction.Left = Math.Max(0, pnlHeader.Width - btnAction.Width - 12);
+            if (btnMessage != null)
+                btnMessage.Left = Math.Max(0, btnAction.Left - btnMessage.Width - 12);
         }
 
         // =========================
@@ -117,7 +138,8 @@ namespace NT106_GROUP10
             lblStatus.Text = isOnline ? "● Đang hoạt động" : "○ Ngoại tuyến";
             lblStatus.ForeColor = isOnline ? Color.FromArgb(22, 163, 74) : muted;
 
-            UpdateActionButton();
+            //Cập nhật đồng thời cả nút Nhắn tin và nút Trạng thái bạn bè
+            UpdateActionButtons();
             UpdateStats(0);
         }
 
@@ -163,14 +185,10 @@ namespace NT106_GROUP10
                 flpPosts.SuspendLayout();
                 try
                 {
-                    int cardWidth = GetPostWidth();
+                  
                     foreach (PostItem post in posts)
                     {
-                        PostCardControl postCard = new PostCardControl
-                        {
-                            Width = cardWidth,
-                            Margin = new Padding(0, 0, 0, 12)
-                        };
+                        PostCardControl postCard = new PostCardControl();
 
                         postCard.PostRemoved += removedCard =>
                         {
@@ -193,7 +211,7 @@ namespace NT106_GROUP10
                     flpPosts.ResumeLayout(true);
                 }
 
-                ResizePostCards();
+                CenterPostCards();
             }
             catch (Exception ex)
             {
@@ -216,6 +234,7 @@ namespace NT106_GROUP10
             }
         }
 
+
         private void SetPostsStatus(string text, Color color)
         {
             ClearPosts();
@@ -226,56 +245,40 @@ namespace NT106_GROUP10
                 ForeColor = color,
                 Font = new Font("Segoe UI", 10f, FontStyle.Regular),
                 AutoSize = false,
-                Size = new Size(GetPostWidth(), 70),
+                Size = new Size(Math.Max(200, flpPosts.ClientSize.Width - 20), 140),
                 Margin = new Padding(0, 8, 0, 0),
                 TextAlign = ContentAlignment.MiddleCenter
             };
             flpPosts.Controls.Add(lbl);
         }
 
-        private int GetPostWidth()
-        {
-            return Math.Max(320, flpPosts.ClientSize.Width - 24);
-        }
+        
 
-        private void ResizePostCards()
+    
+
+        //Căn giữa ngang các thẻ bài viết nguyên bản trong flpPosts (thay thế GetPostWidth & ResizePostCards)
+        private void CenterPostCards()
         {
             if (flpPosts == null || flpPosts.IsDisposed) return;
 
-            int width = GetPostWidth();
+            int availWidth = flpPosts.ClientSize.Width;
             foreach (Control ctrl in flpPosts.Controls)
             {
-                if (ctrl is PostCardControl || ctrl is Label)
+                if (ctrl is PostCardControl)
                 {
-                    ctrl.Width = width;
-                    int left = Math.Max(0, (flpPosts.ClientSize.Width - ctrl.Width) / 2);
-                    ctrl.Margin = new Padding(left, 0, 0, 12);
+                    int left = Math.Max(6, (availWidth - ctrl.Width) / 2);
+                    ctrl.Margin = new Padding(left, 6, 6, 14);
+                }
+                else if (ctrl is Label)
+                {
+                    ctrl.Width = Math.Max(200, availWidth - 20);
                 }
             }
         }
 
         private void UpdateStats(int postCount)
         {
-            if (_user == null) return;
-
-            string relation;
-            switch ((_user.FriendStatus ?? "").ToLowerInvariant())
-            {
-                case "accepted":
-                    relation = "Bạn bè";
-                    break;
-                case "pending_sent":
-                    relation = "Đã gửi lời mời kết bạn";
-                    break;
-                case "pending_received":
-                    relation = "Đang chờ bạn chấp nhận";
-                    break;
-                default:
-                    relation = "Chưa kết bạn";
-                    break;
-            }
-
-            lblStats.Text = postCount + " bài viết   •   " + relation;
+            lblStats.Text = postCount + " bài viết";
             lblPostsTitle.Text = "Bài viết (" + postCount + ")";
         }
 
@@ -283,20 +286,38 @@ namespace NT106_GROUP10
         // NÚT KẾT BẠN / HỦY KẾT BẠN
         // =========================
 
-        private void UpdateActionButton()
+        private void UpdateActionButtons()
         {
             if (btnAction == null || _user == null) return;
 
+            string status = (_user.FriendStatus ?? "").ToLowerInvariant();
+            bool isFriend = status == "accepted";
+
+            // Nút Nhắn tin: xanh nhạt chữ xanh đồng bộ với app (ẩn & vô hiệu hóa khi chưa là bạn bè)
+            if (btnMessage != null)
+            {
+                btnMessage.Text = "Nhắn tin";
+                btnMessage.FlatStyle = FlatStyle.Flat;
+                btnMessage.UseVisualStyleBackColor = false;
+                btnMessage.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+                btnMessage.BackColor = Color.FromArgb(235, 243, 255);
+                btnMessage.ForeColor = blue;
+
+                btnMessage.Enabled = isFriend;
+                btnMessage.Visible = isFriend;
+            }
+
+            // Nút Trạng thái bạn bè: dùng màu xanh app, đã gửi lời mời nhưng chưa chấp nhận thì màu xám
             btnAction.FlatStyle = FlatStyle.Flat;
             btnAction.UseVisualStyleBackColor = false;
             btnAction.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
 
-            switch ((_user.FriendStatus ?? "").ToLowerInvariant())
+            switch (status)
             {
                 case "accepted":
-                    btnAction.Text = "Hủy kết bạn";
-                    btnAction.BackColor = Color.FromArgb(254, 226, 226);
-                    btnAction.ForeColor = Color.FromArgb(220, 38, 38);
+                    btnAction.Text = "Bạn bè";
+                    btnAction.BackColor = blue;
+                    btnAction.ForeColor = Color.White;
                     break;
 
                 case "pending_sent":
@@ -306,7 +327,7 @@ namespace NT106_GROUP10
                     break;
 
                 case "pending_received":
-                    btnAction.Text = "Chấp nhận kết bạn";
+                    btnAction.Text = "Chấp nhận";
                     btnAction.BackColor = blue;
                     btnAction.ForeColor = Color.White;
                     break;
@@ -317,6 +338,8 @@ namespace NT106_GROUP10
                     btnAction.ForeColor = Color.White;
                     break;
             }
+
+            ResizeHeader();
         }
 
         private async void BtnAction_Click(object sender, EventArgs e)
@@ -370,7 +393,7 @@ namespace NT106_GROUP10
                     _user.FriendStatus = "pending_sent";
                 }
 
-                UpdateActionButton();
+                UpdateActionButtons();
                 UpdateStats(flpPosts.Controls.OfType<PostCardControl>().Count());
             }
             catch (Exception ex)
@@ -413,5 +436,7 @@ namespace NT106_GROUP10
                 old?.Dispose();
             }
         }
+
+        
     }
 }
