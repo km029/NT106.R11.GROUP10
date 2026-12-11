@@ -230,6 +230,18 @@
       <DependentUpon>HomeControl.cs</DependentUpon>
     </Compile>
     <Compile Include="ClientImageCache.cs" />
+    <Compile Include="LikedReelItemCard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="LikedReelItemCard.Designer.cs">
+      <DependentUpon>LikedReelItemCard.cs</DependentUpon>
+    </Compile>
+    <Compile Include="LikedReelsControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="LikedReelsControl.Designer.cs">
+      <DependentUpon>LikedReelsControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="LoginForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -302,6 +314,7 @@
     <Compile Include="SupabaseConfig.cs" />
     <Compile Include="SupabaseFriendService.cs" />
     <Compile Include="SupabaseHomeService.cs" />
+    <Compile Include="SupabaseReelsService.cs" />
     <Compile Include="UiHelper.cs" />
     <Compile Include="UserItemCard.cs">
       <SubType>UserControl</SubType>
@@ -333,6 +346,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="HomeControl.resx">
       <DependentUpon>HomeControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="LikedReelItemCard.resx">
+      <DependentUpon>LikedReelItemCard.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="LikedReelsControl.resx">
+      <DependentUpon>LikedReelsControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="LoginForm.resx">
       <DependentUpon>LoginForm.cs</DependentUpon>

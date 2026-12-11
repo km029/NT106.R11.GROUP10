@@ -22,5 +22,15 @@ namespace NT106_GROUP10
             Card.Left = Math.Max(0, (this.ClientSize.Width - Card.Width) / 2);
             Card.Top = Math.Max(0, (this.ClientSize.Height - Card.Height) / 2);
         }
+
+        private void btnPrev_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void btnNext_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }
