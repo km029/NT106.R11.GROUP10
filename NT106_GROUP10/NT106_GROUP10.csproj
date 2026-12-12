@@ -180,6 +180,12 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ChatBoxControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ChatBoxControl.Designer.cs">
+      <DependentUpon>ChatBoxControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="CommentBoxControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -310,6 +316,9 @@
       <DependentUpon>UserItemCard.cs</DependentUpon>
     </Compile>
     <Compile Include="UserSession.cs" />
+    <EmbeddedResource Include="ChatBoxControl.resx">
+      <DependentUpon>ChatBoxControl.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="CommentBoxControl.resx">
       <DependentUpon>CommentBoxControl.cs</DependentUpon>
     </EmbeddedResource>
