@@ -230,6 +230,9 @@
       <DependentUpon>HomeControl.cs</DependentUpon>
     </Compile>
     <Compile Include="ClientImageCache.cs" />
+    <Compile Include="EmbeddedVideoPlayer.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="LikedReelItemCard.cs">
       <SubType>UserControl</SubType>
     </Compile>

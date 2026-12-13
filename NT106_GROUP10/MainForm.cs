@@ -18,6 +18,7 @@ namespace NT106_GROUP10
         private SearchControl _search;
         private HomeControl _homeControl;
         private ReelsControl _reelsControl;
+        private LikedReelsControl _likedReelsControl;
         private MessengerControl _messengerControl;
         private FriendProfileControl _friendProfileControl;
         private UserControl _pageBeforeFriendProfile;
@@ -145,6 +146,13 @@ namespace NT106_GROUP10
             BamNut.ForeColor = activeBlue;
             BamNut.Font = new Font(BamNut.Font, FontStyle.Bold);
 
+            // Rời khỏi tab Reels thì tạm dừng video để không tiếp tục phát âm thanh
+            if (BamNut != Reels)
+            {
+                _reelsControl?.PausePlayback();
+                _likedReelsControl?.StopPlayback();
+            }
+
             if (BamNut == Home)
                 BamNut.Image = ColorizeIcon(Properties.Resources.ic_home_fill_36, activeBlue);
             else if (BamNut == Reels)
@@ -193,6 +201,7 @@ namespace NT106_GROUP10
             _messengerControl?.Dispose();
             _homeControl?.Dispose();
             _reelsControl?.Dispose();
+            _likedReelsControl?.Dispose();
             _search?.Dispose();
             _profileControl?.Dispose();
 
@@ -301,13 +310,34 @@ namespace NT106_GROUP10
             ShowPage(_messengerControl);
         }
 
-        private void Reels_Click(object sender, EventArgs e)
+        private async void Reels_Click(object sender, EventArgs e)
         {
             if (_reelsControl == null)
             {
                 _reelsControl = new ReelsControl();
+                _reelsControl.OpenLikedRequested += (s, args) => ShowLikedReels();
             }
             ShowPage(_reelsControl);
+            await _reelsControl.RefreshAsync();
+        }
+
+        // Mở trang "Video đã tim" từ nút trên trang Reels
+        private async void ShowLikedReels()
+        {
+            _reelsControl?.PausePlayback();
+
+            if (_likedReelsControl == null)
+            {
+                _likedReelsControl = new LikedReelsControl();
+                _likedReelsControl.BackRequested += (s, e) =>
+                {
+                    ShowPage(_reelsControl);
+                    _reelsControl?.ResumePlayback();
+                };
+            }
+
+            ShowPage(_likedReelsControl);
+            await _likedReelsControl.RefreshAsync();
         }
 
         

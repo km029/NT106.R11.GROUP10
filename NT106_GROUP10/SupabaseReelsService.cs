@@ -86,7 +86,7 @@ namespace NT106_GROUP10
             if (string.IsNullOrEmpty(currentUserId))
                 return new List<ReelItem>();
 
-            string url = $"{BaseUrl}/rest/v1/reel_likes?user_id=eq.{currentUserId}&select=created_at,reels(id,user_id,video_url,caption,privacy,created_at,profiles(username,display_name,avatar_url),reel_likes(user_id))&order=created_at.desc";
+            string url = $"{BaseUrl}/rest/v1/reel_likes?user_id=eq.{currentUserId}&select=created_at,reels(id,user_id,video_url,caption,privacy,created_at,profiles(username,display_name,avatar_url),reel_likes(user_id))";
 
             using (var req = CreateRequest(HttpMethod.Get, url))
             using (var res = await Http.SendAsync(req).ConfigureAwait(false))
@@ -96,7 +96,7 @@ namespace NT106_GROUP10
                     throw new Exception("Lỗi tải danh sách video đã tim: " + body);
 
                 JArray arr = JArray.Parse(body);
-                var result = new List<ReelItem>();
+                var parsed = new List<(DateTime LikedAt, ReelItem Reel)>();
 
                 foreach (JObject row in arr)
                 {
@@ -105,11 +105,15 @@ namespace NT106_GROUP10
                     if (item != null)
                     {
                         item.IsLiked = true;
-                        result.Add(item);
+                        DateTime likedAt = row["created_at"]?.Value<DateTime>() ?? item.CreatedAt;
+                        parsed.Add((likedAt, item));
                     }
                 }
 
-                return result;
+                // Sắp xếp theo thời điểm thả tim mới nhất (tránh lỗi order trùng cột created_at trên PostgREST)
+                return parsed.OrderByDescending(x => x.LikedAt)
+                             .Select(x => x.Reel)
+                             .ToList();
             }
         }
 
