@@ -32,14 +32,26 @@ namespace NT106_GROUP10
             UiHelper.StyleCard(btnNext, radius: 16, borderHex: "#2A2F38");
             UiHelper.StyleCard(btnOpenLiked, radius: 16, borderHex: "#FFE1E7");
 
-            // Trình phát ActiveX được tạo bằng code vì Designer không nhúng được AxHost
+            // Nhúng control trình phát video (Dock = Fill) vào pnlVideoHost và đưa xuống dưới lớp overlay
             _player = new EmbeddedVideoPlayer
             {
-                Location = new Point(0, 0),
-                Size = new Size(360, 640),
+                Dock = DockStyle.Fill,
                 Visible = false
             };
             pnlVideoHost.Controls.Add(_player);
+            _player.SendToBack();
+
+            picAvatar.BringToFront();
+            btnLike.BringToFront();
+            lblLikeCount.BringToFront();
+            btnPrev.BringToFront();
+            btnNext.BringToFront();
+            lblAuthorName.BringToFront();
+            lblTime.BringToFront();
+            lblCaption.BringToFront();
+            lblEmpty.BringToFront();
+
+            pnlVideoHost.Click += (s, e) => TogglePlayPause();
 
             this.Disposed += (s, e) =>
             {
@@ -126,19 +138,30 @@ namespace NT106_GROUP10
 
             try
             {
-                // Tải về cache cục bộ để phát mượt và không tốn egress nhiều lần
+                // 1. Hiện khung player trước để Windows tạo Handle hoàn chỉnh
+                _player.Dock = DockStyle.Fill;
+                _player.Visible = true;
+                _player.SendToBack();
+                _player.EnsureInitialized();
+
+                // 2. Tải về cache cục bộ và kiểm tra dung lượng > 0 byte
                 string localFile = await SupabaseHomeService.DownloadVideoToTempAsync(item.VideoUrl);
                 if (token != _playToken || IsDisposed) return;
 
-                string source = (!string.IsNullOrEmpty(localFile) && File.Exists(localFile))
-                    ? localFile
-                    : item.VideoUrl;
+                bool hasValidLocalFile = !string.IsNullOrEmpty(localFile)
+                    && File.Exists(localFile)
+                    && new FileInfo(localFile).Length > 1024;
 
-                _player.Visible = true;
-                _player.EnsureInitialized();
-                _player.SetLoop(true);
-                _player.PlayMedia(source);
-                _isPaused = false;
+                string source = hasValidLocalFile ? localFile : item.VideoUrl;
+
+                // 3. Đẩy lệnh phát sau khi UI đã cập nhật xong handle
+                this.BeginInvoke((Action)(() =>
+                {
+                    if (token != _playToken || IsDisposed) return;
+                    _player.SetLoop(true);
+                    _player.PlayMedia(source);
+                    _isPaused = false;
+                }));
             }
             catch (Exception ex)
             {
@@ -183,20 +206,41 @@ namespace NT106_GROUP10
 
         private void UpdateLikeButton(bool isLiked)
         {
-            btnLike.Text = isLiked ? "❤️" : "🤍";
+            btnLike.Text = isLiked ? "♥" : "♡";
+            btnLike.ForeColor = isLiked
+                ? Color.FromArgb(239, 68, 68) // Đỏ tươi khi đã thả tim
+                : Color.White;                // Trắng khi chưa thả tim
         }
-
         private void ShowStatus(string message)
         {
             lblEmpty.Text = message;
             lblEmpty.Visible = true;
             lblEmpty.BringToFront();
-            _player.Visible = false;
+            try { _player.Visible = false; _player.StopMedia(); } catch { }
         }
 
         private void HideStatus()
         {
             lblEmpty.Visible = false;
+        }
+
+        private void TogglePlayPause()
+        {
+            if (_reels.Count == 0) return;
+            try
+            {
+                if (_isPaused)
+                {
+                    _player.ResumeMedia();
+                    _isPaused = false;
+                }
+                else
+                {
+                    _player.PauseMedia();
+                    _isPaused = true;
+                }
+            }
+            catch { }
         }
 
         private async Task ToggleLikeAsync()
