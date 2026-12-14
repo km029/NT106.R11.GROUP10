@@ -21,8 +21,6 @@
             this.lblTitle = new System.Windows.Forms.Label();
             this.btnOpenLiked = new System.Windows.Forms.Button();
             this.pnlDivider = new System.Windows.Forms.Panel();
-            this.pnlVideoHost = new System.Windows.Forms.Panel();
-            this.lblEmpty = new System.Windows.Forms.Label();
             this.picAvatar = new System.Windows.Forms.PictureBox();
             this.btnLike = new System.Windows.Forms.Button();
             this.lblLikeCount = new System.Windows.Forms.Label();
@@ -31,9 +29,11 @@
             this.lblAuthorName = new System.Windows.Forms.Label();
             this.lblTime = new System.Windows.Forms.Label();
             this.lblCaption = new System.Windows.Forms.Label();
+            this.pnlVideoHost = new System.Windows.Forms.Panel();
+            this.lblEmpty = new System.Windows.Forms.Label();
             this.Card.SuspendLayout();
-            this.pnlVideoHost.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).BeginInit();
+            this.pnlVideoHost.SuspendLayout();
             this.SuspendLayout();
             // 
             // Card
@@ -61,11 +61,11 @@
             // lblTitle
             // 
             this.lblTitle.AutoSize = true;
-            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 12.5F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
-            this.lblTitle.Location = new System.Drawing.Point(24, 16);
+            this.lblTitle.Location = new System.Drawing.Point(24, 15);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(145, 32);
+            this.lblTitle.Size = new System.Drawing.Size(148, 35);
             this.lblTitle.TabIndex = 14;
             this.lblTitle.Text = "Video ngắn";
             // 
@@ -74,13 +74,13 @@
             this.btnOpenLiked.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnOpenLiked.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(241)))), ((int)(((byte)(242)))));
             this.btnOpenLiked.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnOpenLiked.FlatAppearance.BorderSize = 0;
+            this.btnOpenLiked.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(254)))), ((int)(((byte)(205)))), ((int)(((byte)(211)))));
             this.btnOpenLiked.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnOpenLiked.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnOpenLiked.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(225)))), ((int)(((byte)(29)))), ((int)(((byte)(72)))));
-            this.btnOpenLiked.Location = new System.Drawing.Point(360, 12);
+            this.btnOpenLiked.Location = new System.Drawing.Point(356, 11);
             this.btnOpenLiked.Name = "btnOpenLiked";
-            this.btnOpenLiked.Size = new System.Drawing.Size(160, 32);
+            this.btnOpenLiked.Size = new System.Drawing.Size(165, 32);
             this.btnOpenLiked.TabIndex = 0;
             this.btnOpenLiked.Text = "❤️ Video đã tim";
             this.btnOpenLiked.UseVisualStyleBackColor = false;
@@ -90,41 +90,19 @@
             // 
             this.pnlDivider.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.pnlDivider.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
-            this.pnlDivider.Location = new System.Drawing.Point(0, 52);
+            this.pnlDivider.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
+            this.pnlDivider.Location = new System.Drawing.Point(0, 54);
             this.pnlDivider.Name = "pnlDivider";
             this.pnlDivider.Size = new System.Drawing.Size(540, 1);
             this.pnlDivider.TabIndex = 15;
             // 
-            // pnlVideoHost
-            // 
-            this.pnlVideoHost.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.pnlVideoHost.BackColor = System.Drawing.Color.Black;
-            this.pnlVideoHost.Controls.Add(this.lblEmpty);
-            this.pnlVideoHost.Location = new System.Drawing.Point(50, 72);
-            this.pnlVideoHost.Name = "pnlVideoHost";
-            this.pnlVideoHost.Size = new System.Drawing.Size(364, 640);
-            this.pnlVideoHost.TabIndex = 5;
-            // 
-            // lblEmpty
-            // 
-            this.lblEmpty.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.lblEmpty.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(199)))), ((int)(((byte)(203)))), ((int)(((byte)(209)))));
-            this.lblEmpty.Location = new System.Drawing.Point(30, 280);
-            this.lblEmpty.Name = "lblEmpty";
-            this.lblEmpty.Size = new System.Drawing.Size(380, 90);
-            this.lblEmpty.TabIndex = 16;
-            this.lblEmpty.Text = "Đang tải video...";
-            this.lblEmpty.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            this.lblEmpty.Visible = false;
-            // 
             // picAvatar
             // 
             this.picAvatar.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.picAvatar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
-            this.picAvatar.Location = new System.Drawing.Point(428, 84);
+            this.picAvatar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
+            this.picAvatar.Location = new System.Drawing.Point(432, 212);
             this.picAvatar.Name = "picAvatar";
-            this.picAvatar.Size = new System.Drawing.Size(44, 44);
+            this.picAvatar.Size = new System.Drawing.Size(48, 48);
             this.picAvatar.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.picAvatar.TabIndex = 6;
             this.picAvatar.TabStop = false;
@@ -132,15 +110,15 @@
             // btnLike
             // 
             this.btnLike.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.btnLike.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(32)))), ((int)(((byte)(36)))), ((int)(((byte)(44)))));
+            this.btnLike.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
             this.btnLike.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnLike.FlatAppearance.BorderSize = 0;
+            this.btnLike.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
             this.btnLike.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLike.Font = new System.Drawing.Font("Segoe UI Emoji", 16F);
-            this.btnLike.ForeColor = System.Drawing.Color.White;
-            this.btnLike.Location = new System.Drawing.Point(428, 540);
+            this.btnLike.Font = new System.Drawing.Font("Segoe UI Emoji", 15F);
+            this.btnLike.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(225)))), ((int)(((byte)(29)))), ((int)(((byte)(72)))));
+            this.btnLike.Location = new System.Drawing.Point(432, 278);
             this.btnLike.Name = "btnLike";
-            this.btnLike.Size = new System.Drawing.Size(44, 53);
+            this.btnLike.Size = new System.Drawing.Size(48, 48);
             this.btnLike.TabIndex = 7;
             this.btnLike.Text = "🤍";
             this.btnLike.UseVisualStyleBackColor = false;
@@ -152,9 +130,9 @@
             this.lblLikeCount.BackColor = System.Drawing.Color.White;
             this.lblLikeCount.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.lblLikeCount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblLikeCount.Location = new System.Drawing.Point(424, 586);
+            this.lblLikeCount.Location = new System.Drawing.Point(427, 329);
             this.lblLikeCount.Name = "lblLikeCount";
-            this.lblLikeCount.Size = new System.Drawing.Size(52, 33);
+            this.lblLikeCount.Size = new System.Drawing.Size(60, 22);
             this.lblLikeCount.TabIndex = 8;
             this.lblLikeCount.Text = "0";
             this.lblLikeCount.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -162,15 +140,15 @@
             // btnPrev
             // 
             this.btnPrev.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.btnPrev.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(32)))), ((int)(((byte)(36)))), ((int)(((byte)(44)))));
+            this.btnPrev.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
             this.btnPrev.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnPrev.FlatAppearance.BorderSize = 0;
             this.btnPrev.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnPrev.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnPrev.ForeColor = System.Drawing.Color.White;
-            this.btnPrev.Location = new System.Drawing.Point(428, 628);
+            this.btnPrev.Location = new System.Drawing.Point(436, 368);
             this.btnPrev.Name = "btnPrev";
-            this.btnPrev.Size = new System.Drawing.Size(44, 38);
+            this.btnPrev.Size = new System.Drawing.Size(44, 44);
             this.btnPrev.TabIndex = 9;
             this.btnPrev.Text = "▲";
             this.btnPrev.UseVisualStyleBackColor = false;
@@ -179,15 +157,15 @@
             // btnNext
             // 
             this.btnNext.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.btnNext.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(32)))), ((int)(((byte)(36)))), ((int)(((byte)(44)))));
+            this.btnNext.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
             this.btnNext.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnNext.FlatAppearance.BorderSize = 0;
             this.btnNext.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNext.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnNext.ForeColor = System.Drawing.Color.White;
-            this.btnNext.Location = new System.Drawing.Point(428, 674);
+            this.btnNext.Location = new System.Drawing.Point(436, 432);
             this.btnNext.Name = "btnNext";
-            this.btnNext.Size = new System.Drawing.Size(44, 38);
+            this.btnNext.Size = new System.Drawing.Size(44, 44);
             this.btnNext.TabIndex = 10;
             this.btnNext.Text = "▼";
             this.btnNext.UseVisualStyleBackColor = false;
@@ -198,11 +176,11 @@
             this.lblAuthorName.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.lblAuthorName.AutoSize = true;
             this.lblAuthorName.BackColor = System.Drawing.Color.White;
-            this.lblAuthorName.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblAuthorName.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
             this.lblAuthorName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
-            this.lblAuthorName.Location = new System.Drawing.Point(52, 724);
+            this.lblAuthorName.Location = new System.Drawing.Point(51, 744);
             this.lblAuthorName.Name = "lblAuthorName";
-            this.lblAuthorName.Size = new System.Drawing.Size(123, 28);
+            this.lblAuthorName.Size = new System.Drawing.Size(128, 30);
             this.lblAuthorName.TabIndex = 11;
             this.lblAuthorName.Text = "@username";
             // 
@@ -212,8 +190,8 @@
             this.lblTime.AutoSize = true;
             this.lblTime.BackColor = System.Drawing.Color.White;
             this.lblTime.Font = new System.Drawing.Font("Segoe UI", 8.5F);
-            this.lblTime.ForeColor = System.Drawing.Color.Gray;
-            this.lblTime.Location = new System.Drawing.Point(52, 746);
+            this.lblTime.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(116)))), ((int)(((byte)(139)))));
+            this.lblTime.Location = new System.Drawing.Point(57, 721);
             this.lblTime.Name = "lblTime";
             this.lblTime.Size = new System.Drawing.Size(81, 23);
             this.lblTime.TabIndex = 12;
@@ -226,25 +204,47 @@
             this.lblCaption.BackColor = System.Drawing.Color.White;
             this.lblCaption.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.lblCaption.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblCaption.Location = new System.Drawing.Point(52, 768);
+            this.lblCaption.Location = new System.Drawing.Point(56, 784);
             this.lblCaption.Name = "lblCaption";
-            this.lblCaption.Size = new System.Drawing.Size(360, 40);
+            this.lblCaption.Size = new System.Drawing.Size(360, 44);
             this.lblCaption.TabIndex = 13;
             this.lblCaption.Text = "Mô tả video...";
+            // 
+            // pnlVideoHost
+            // 
+            this.pnlVideoHost.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.pnlVideoHost.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
+            this.pnlVideoHost.Controls.Add(this.lblEmpty);
+            this.pnlVideoHost.Location = new System.Drawing.Point(56, 70);
+            this.pnlVideoHost.Name = "pnlVideoHost";
+            this.pnlVideoHost.Size = new System.Drawing.Size(360, 640);
+            this.pnlVideoHost.TabIndex = 5;
+            // 
+            // lblEmpty
+            // 
+            this.lblEmpty.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblEmpty.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.lblEmpty.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(203)))), ((int)(((byte)(213)))), ((int)(((byte)(225)))));
+            this.lblEmpty.Location = new System.Drawing.Point(0, 0);
+            this.lblEmpty.Name = "lblEmpty";
+            this.lblEmpty.Size = new System.Drawing.Size(360, 640);
+            this.lblEmpty.TabIndex = 16;
+            this.lblEmpty.Text = "Đang tải video...";
+            this.lblEmpty.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.lblEmpty.Visible = false;
             // 
             // ReelsControl
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.BackColor = System.Drawing.Color.AliceBlue;
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
             this.Controls.Add(this.Card);
             this.Margin = new System.Windows.Forms.Padding(2);
             this.Name = "ReelsControl";
             this.Size = new System.Drawing.Size(1120, 840);
             this.Card.ResumeLayout(false);
             this.Card.PerformLayout();
-            this.pnlVideoHost.ResumeLayout(false);
-            this.pnlVideoHost.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).EndInit();
+            this.pnlVideoHost.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }

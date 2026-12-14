@@ -29,12 +29,12 @@
         private void InitializeComponent()
         {
             this.Card = new System.Windows.Forms.Panel();
-            this.btnBack = new System.Windows.Forms.Button();
-            this.lblHeader = new System.Windows.Forms.Label();
-            this.lblCount = new System.Windows.Forms.Label();
-            this.pnlDivider = new System.Windows.Forms.Panel();
             this.flpLikedReels = new System.Windows.Forms.FlowLayoutPanel();
             this.lblLikedEmpty = new System.Windows.Forms.Label();
+            this.pnlDivider = new System.Windows.Forms.Panel();
+            this.lblCount = new System.Windows.Forms.Label();
+            this.lblHeader = new System.Windows.Forms.Label();
+            this.btnBack = new System.Windows.Forms.Button();
             this.pnlViewer = new System.Windows.Forms.Panel();
             this.pnlViewerVideoHost = new System.Windows.Forms.Panel();
             this.lblViewerStatus = new System.Windows.Forms.Label();
@@ -53,60 +53,12 @@
             this.Card.Controls.Add(this.lblLikedEmpty);
             this.Card.Controls.Add(this.pnlDivider);
             this.Card.Controls.Add(this.lblCount);
-            this.Card.Controls.Add(this.lblHeader);
             this.Card.Controls.Add(this.btnBack);
             this.Card.Controls.Add(this.pnlViewer);
             this.Card.Location = new System.Drawing.Point(210, 0);
             this.Card.Name = "Card";
             this.Card.Size = new System.Drawing.Size(700, 840);
             this.Card.TabIndex = 0;
-            // 
-            // btnBack
-            // 
-            this.btnBack.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
-            this.btnBack.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnBack.FlatAppearance.BorderSize = 0;
-            this.btnBack.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnBack.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnBack.Location = new System.Drawing.Point(20, 12);
-            this.btnBack.Name = "btnBack";
-            this.btnBack.Size = new System.Drawing.Size(96, 32);
-            this.btnBack.TabIndex = 0;
-            this.btnBack.Text = "← Quay lại";
-            this.btnBack.UseVisualStyleBackColor = false;
-            this.btnBack.Click += new System.EventHandler(this.btnBack_Click);
-            // 
-            // lblHeader
-            // 
-            this.lblHeader.AutoSize = true;
-            this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
-            this.lblHeader.Location = new System.Drawing.Point(128, 16);
-            this.lblHeader.Name = "lblHeader";
-            this.lblHeader.Size = new System.Drawing.Size(108, 21);
-            this.lblHeader.TabIndex = 1;
-            this.lblHeader.Text = "Video đã tim";
-            // 
-            // lblCount
-            // 
-            this.lblCount.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblCount.AutoSize = true;
-            this.lblCount.ForeColor = System.Drawing.Color.Gray;
-            this.lblCount.Location = new System.Drawing.Point(624, 19);
-            this.lblCount.Name = "lblCount";
-            this.lblCount.Size = new System.Drawing.Size(42, 13);
-            this.lblCount.TabIndex = 2;
-            this.lblCount.Text = "0 video";
-            // 
-            // pnlDivider
-            // 
-            this.pnlDivider.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
-            this.pnlDivider.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
-            this.pnlDivider.Location = new System.Drawing.Point(0, 52);
-            this.pnlDivider.Name = "pnlDivider";
-            this.pnlDivider.Size = new System.Drawing.Size(700, 1);
-            this.pnlDivider.TabIndex = 3;
             // 
             // flpLikedReels
             // 
@@ -134,6 +86,53 @@
             this.lblLikedEmpty.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.lblLikedEmpty.Visible = false;
             // 
+            // pnlDivider
+            // 
+            this.pnlDivider.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlDivider.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
+            this.pnlDivider.Location = new System.Drawing.Point(0, 52);
+            this.pnlDivider.Name = "pnlDivider";
+            this.pnlDivider.Size = new System.Drawing.Size(700, 1);
+            this.pnlDivider.TabIndex = 3;
+            // 
+            // lblCount
+            // 
+            this.lblCount.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblCount.AutoSize = true;
+            this.lblCount.ForeColor = System.Drawing.Color.Gray;
+            this.lblCount.Location = new System.Drawing.Point(624, 19);
+            this.lblCount.Name = "lblCount";
+            this.lblCount.Size = new System.Drawing.Size(59, 20);
+            this.lblCount.TabIndex = 2;
+            this.lblCount.Text = "0 video";
+            // 
+            // lblHeader
+            // 
+            this.lblHeader.AutoSize = true;
+            this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
+            this.lblHeader.Location = new System.Drawing.Point(122, 12);
+            this.lblHeader.Name = "lblHeader";
+            this.lblHeader.Size = new System.Drawing.Size(160, 32);
+            this.lblHeader.TabIndex = 1;
+            this.lblHeader.Text = "Video đã tim";
+            // 
+            // btnBack
+            // 
+            this.btnBack.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(242)))), ((int)(((byte)(245)))));
+            this.btnBack.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnBack.FlatAppearance.BorderSize = 0;
+            this.btnBack.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnBack.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnBack.Location = new System.Drawing.Point(20, 12);
+            this.btnBack.Name = "btnBack";
+            this.btnBack.Size = new System.Drawing.Size(96, 32);
+            this.btnBack.TabIndex = 0;
+            this.btnBack.Text = "← Quay lại";
+            this.btnBack.UseVisualStyleBackColor = false;
+            this.btnBack.Click += new System.EventHandler(this.btnBack_Click);
+            // 
             // pnlViewer
             // 
             this.pnlViewer.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(17)))), ((int)(((byte)(21)))));
@@ -141,6 +140,7 @@
             this.pnlViewer.Controls.Add(this.btnCloseViewer);
             this.pnlViewer.Controls.Add(this.lblViewerAuthor);
             this.pnlViewer.Controls.Add(this.lblViewerCaption);
+            this.pnlViewer.Controls.Add(this.lblHeader);
             this.pnlViewer.Location = new System.Drawing.Point(0, 0);
             this.pnlViewer.Name = "pnlViewer";
             this.pnlViewer.Size = new System.Drawing.Size(700, 840);
@@ -206,7 +206,6 @@
             // 
             // LikedReelsControl
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackColor = System.Drawing.Color.AliceBlue;
             this.Controls.Add(this.Card);
@@ -215,6 +214,7 @@
             this.Card.ResumeLayout(false);
             this.Card.PerformLayout();
             this.pnlViewer.ResumeLayout(false);
+            this.pnlViewer.PerformLayout();
             this.pnlViewerVideoHost.ResumeLayout(false);
             this.ResumeLayout(false);
 

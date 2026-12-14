@@ -1,18 +1,21 @@
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace NT106_GROUP10
 {
     /// <summary>
     /// Bọc điều khiển ActiveX Windows Media Player để phát video trong WinForms.
-    /// Dùng chung cho Story và Reels (không cần thêm thư viện ngoài).
     /// </summary>
     public class EmbeddedVideoPlayer : AxHost
     {
         private dynamic _ocx;
 
         // CLSID của Windows Media Player ActiveX (WMPlayer.OCX)
-        public EmbeddedVideoPlayer() : base("6bf52a52-394a-11d3-b153-00c04f79faa6") { }
+        public EmbeddedVideoPlayer() : base("6bf52a52-394a-11d3-b153-00c04f79faa6")
+        {
+            this.BackColor = Color.Black;
+        }
 
         protected override void AttachInterfaces()
         {
@@ -20,15 +23,41 @@ namespace NT106_GROUP10
             ApplyPlayerOptions();
         }
 
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (this.Visible)
+            {
+                EnsureInitialized();
+                UpdateActiveXBounds();
+            }
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            UpdateActiveXBounds();
+        }
+
+        private void UpdateActiveXBounds()
+        {
+            if (IsHandleCreated && Width > 0 && Height > 0)
+            {
+                SetBounds(Left, Top, Width, Height, BoundsSpecified.Size);
+            }
+        }
+
         public void EnsureInitialized()
         {
-            if (!IsHandleCreated)
-                CreateHandle();
+            if (IsDisposed) return;
+
             if (_ocx == null)
             {
-                CreateControl();
+                if (!IsHandleCreated)
+                    CreateControl();
                 _ocx = GetOcx();
             }
+
             ApplyPlayerOptions();
         }
 
@@ -41,6 +70,7 @@ namespace NT106_GROUP10
                     _ocx.uiMode = "none";
                     _ocx.enableContextMenu = false;
                     _ocx.stretchToFit = true;
+                    _ocx.windowlessVideo = false; // Bắt buộc false để render video mượt, không bị đen khung
                 }
             }
             catch { }
@@ -66,16 +96,13 @@ namespace NT106_GROUP10
             EnsureInitialized();
             if (_ocx == null || string.IsNullOrWhiteSpace(pathOrUrl)) return;
 
-            try
-            {
-                ApplyPlayerOptions();
-                _ocx.settings.autoStart = true;
-                _ocx.settings.volume = 100;
-                _ocx.URL = pathOrUrl;
-                ApplyPlayerOptions();
-                _ocx.controls.play();
-            }
-            catch { }
+            UpdateActiveXBounds();
+            ApplyPlayerOptions();
+
+            _ocx.settings.autoStart = true;
+            _ocx.settings.volume = 100;
+            _ocx.URL = pathOrUrl;
+            _ocx.controls.play();
         }
 
         public int GetDurationMs()
