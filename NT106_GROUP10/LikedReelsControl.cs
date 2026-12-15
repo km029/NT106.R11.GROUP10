@@ -216,5 +216,10 @@ namespace NT106_GROUP10
         {
             CloseViewer();
         }
+
+        private void LikedReelsControl_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

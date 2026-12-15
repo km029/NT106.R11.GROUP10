@@ -272,7 +272,7 @@ namespace NT106_GROUP10
             btnLike.Text = isLiked ? "♥" : "♡";
             btnLike.ForeColor = isLiked
                 ? Color.FromArgb(239, 68, 68)
-                : Color.White;
+                : Color.FromArgb(55, 65, 81);
         }
 
         private void ShowStatus(string message)

@@ -26,6 +26,9 @@ namespace NT106_GROUP10
             UiHelper.StyleCard(btnUnlike, radius: 18, borderHex: "#F2C7D0");
             UiHelper.AddHoverEffect(this, Color.White, Color.FromArgb(247, 249, 252));
 
+            btnUnlike.Font = new Font("Segoe UI Symbol", 13F, FontStyle.Regular);
+            btnUnlike.TextAlign = ContentAlignment.MiddleCenter;
+
             picThumb.Image = GetPlaceholderThumb();
             picThumb.Cursor = Cursors.Hand;
 
@@ -51,7 +54,10 @@ namespace NT106_GROUP10
 
             lblAuthor.Text = "@" + (string.IsNullOrWhiteSpace(item.AuthorUsername) ? "nguoidung" : item.AuthorUsername);
             lblCaption.Text = string.IsNullOrWhiteSpace(item.Caption) ? " " : item.Caption;
-            btnUnlike.Text = item.IsLiked ? "❤️" : "🤍";
+
+            btnUnlike.Text = "♥";
+            btnUnlike.ForeColor = Color.FromArgb(239, 68, 68);
+            btnUnlike.BackColor = Color.FromArgb(255, 241, 242);
 
             string tooltip = $"@{item.AuthorUsername}\n{item.Caption}\n{item.LikeCount} lượt tim";
             _tip.SetToolTip(this, tooltip);
@@ -63,7 +69,7 @@ namespace NT106_GROUP10
         {
             if (IsDisposed) return;
             btnUnlike.Enabled = !busy;
-            btnUnlike.Text = busy ? "⏳" : (Item != null && Item.IsLiked ? "❤️" : "🤍");
+            btnUnlike.Text = busy ? "..." : "♥";
             btnUnlike.Cursor = busy ? Cursors.WaitCursor : Cursors.Hand;
         }
 
