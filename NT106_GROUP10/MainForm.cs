@@ -329,6 +329,7 @@ namespace NT106_GROUP10
             if (_likedReelsControl == null)
             {
                 _likedReelsControl = new LikedReelsControl();
+                _likedReelsControl.LikeChanged += (s, item) => _reelsControl?.SyncLikeState(item);
                 _likedReelsControl.BackRequested += (s, e) =>
                 {
                     ShowPage(_reelsControl);
@@ -340,6 +341,6 @@ namespace NT106_GROUP10
             await _likedReelsControl.RefreshAsync();
         }
 
-        
+
     }
 }

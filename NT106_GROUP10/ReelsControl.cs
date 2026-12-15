@@ -2,6 +2,9 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -24,6 +27,7 @@ namespace NT106_GROUP10
         public ReelsControl()
         {
             InitializeComponent();
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             this.Resize += (s, e) => CanGiuaKhungChinh();
 
             UiHelper.StyleCircularAvatar(picAvatar);
@@ -52,6 +56,7 @@ namespace NT106_GROUP10
             lblEmpty.BringToFront();
 
             pnlVideoHost.Click += (s, e) => TogglePlayPause();
+            _player.Click += (s, e) => TogglePlayPause();
 
             this.Disposed += (s, e) =>
             {
@@ -70,7 +75,6 @@ namespace NT106_GROUP10
         {
             if (_loading) return;
 
-            // Đã có dữ liệu thì chỉ phát tiếp video đang dở
             if (_loaded)
             {
                 ResumePlayback();
@@ -110,6 +114,24 @@ namespace NT106_GROUP10
             }
         }
 
+        // Đồng bộ trạng thái tim khi thay đổi từ LikedReelsControl
+        public void SyncLikeState(ReelItem updatedItem)
+        {
+            if (updatedItem == null || _reels.Count == 0) return;
+
+            ReelItem target = _reels.Find(r => r.Id == updatedItem.Id);
+            if (target == null) return;
+
+            target.IsLiked = updatedItem.IsLiked;
+            target.LikeCount = updatedItem.LikeCount;
+
+            if (_reels[_index].Id == updatedItem.Id)
+            {
+                UpdateLikeButton(target.IsLiked);
+                lblLikeCount.Text = target.LikeCount.ToString();
+            }
+        }
+
         private async Task ShowCurrentAsync()
         {
             if (_reels.Count == 0) return;
@@ -144,16 +166,15 @@ namespace NT106_GROUP10
                 _player.SendToBack();
                 _player.EnsureInitialized();
 
-                // 2. Tải về cache cục bộ và kiểm tra dung lượng > 0 byte
-                string localFile = await SupabaseHomeService.DownloadVideoToTempAsync(item.VideoUrl);
+                // 2. Tải về file .mp4 chuẩn trong thư mục tạm
+                string localMp4 = await DownloadMp4ToCacheAsync(item.VideoUrl);
                 if (token != _playToken || IsDisposed) return;
 
-                bool hasValidLocalFile = !string.IsNullOrEmpty(localFile)
-                    && File.Exists(localFile)
-                    && new FileInfo(localFile).Length > 1024;
+                string source = (!string.IsNullOrEmpty(localMp4) && File.Exists(localMp4) && new FileInfo(localMp4).Length > 1024)
+                    ? localMp4
+                    : item.VideoUrl;
 
-                string source = hasValidLocalFile ? localFile : item.VideoUrl;
-
+                // 3. Đẩy lệnh phát sau khi UI đã cập nhật xong handle
                 // 3. Đẩy lệnh phát sau khi UI đã cập nhật xong handle
                 this.BeginInvoke((Action)(() =>
                 {
@@ -168,6 +189,48 @@ namespace NT106_GROUP10
                 if (token == _playToken && !IsDisposed)
                     ShowStatus("Không phát được video.\n" + ex.Message);
             }
+        }
+
+        private static async Task<string> DownloadMp4ToCacheAsync(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return null;
+            if (File.Exists(url)) return url;
+
+            string cacheDir = Path.Combine(Path.GetTempPath(), "nt106_reels_cache");
+            Directory.CreateDirectory(cacheDir);
+
+            string hash;
+            using (var sha = SHA256.Create())
+            {
+                byte[] bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(url));
+                hash = BitConverter.ToString(bytes).Replace("-", "").Substring(0, 16);
+            }
+
+            string targetPath = Path.Combine(cacheDir, hash + ".mp4");
+            if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 1024)
+                return targetPath;
+
+            string tempPath = targetPath + ".downloading";
+            try
+            {
+                using (var wc = new WebClient())
+                {
+                    await wc.DownloadFileTaskAsync(new Uri(url), tempPath);
+                }
+
+                if (File.Exists(tempPath) && new FileInfo(tempPath).Length > 1024)
+                {
+                    if (File.Exists(targetPath)) File.Delete(targetPath);
+                    File.Move(tempPath, targetPath);
+                    return targetPath;
+                }
+            }
+            catch
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            }
+
+            return null;
         }
 
         private async Task LoadAvatarAsync(string url, int token)
@@ -208,9 +271,10 @@ namespace NT106_GROUP10
         {
             btnLike.Text = isLiked ? "♥" : "♡";
             btnLike.ForeColor = isLiked
-                ? Color.FromArgb(239, 68, 68) // Đỏ tươi khi đã thả tim
-                : Color.White;                // Trắng khi chưa thả tim
+                ? Color.FromArgb(239, 68, 68)
+                : Color.White;
         }
+
         private void ShowStatus(string message)
         {
             lblEmpty.Text = message;
@@ -308,6 +372,7 @@ namespace NT106_GROUP10
             {
                 if (keyData == Keys.Up) { _ = NavigateAsync(-1); return true; }
                 if (keyData == Keys.Down) { _ = NavigateAsync(1); return true; }
+                if (keyData == Keys.Space) { TogglePlayPause(); return true; }
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }

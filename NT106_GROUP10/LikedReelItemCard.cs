@@ -8,6 +8,7 @@ namespace NT106_GROUP10
     public partial class LikedReelItemCard : UserControl
     {
         private static Image _thumbPlaceholder;
+        private readonly ToolTip _tip = new ToolTip();
 
         public event EventHandler UnlikeRequested;
         public event EventHandler OpenRequested;
@@ -34,6 +35,8 @@ namespace NT106_GROUP10
             picThumb.Click += (s, e) => OpenRequested?.Invoke(this, EventArgs.Empty);
             lblAuthor.Click += (s, e) => OpenRequested?.Invoke(this, EventArgs.Empty);
             lblCaption.Click += (s, e) => OpenRequested?.Invoke(this, EventArgs.Empty);
+
+            this.Disposed += (s, e) => _tip.Dispose();
         }
 
         public LikedReelItemCard(ReelItem item) : this()
@@ -51,10 +54,9 @@ namespace NT106_GROUP10
             btnUnlike.Text = item.IsLiked ? "❤️" : "🤍";
 
             string tooltip = $"@{item.AuthorUsername}\n{item.Caption}\n{item.LikeCount} lượt tim";
-            var tip = new ToolTip();
-            tip.SetToolTip(this, tooltip);
-            tip.SetToolTip(picThumb, tooltip);
-            tip.SetToolTip(lblCaption, tooltip);
+            _tip.SetToolTip(this, tooltip);
+            _tip.SetToolTip(picThumb, tooltip);
+            _tip.SetToolTip(lblCaption, tooltip);
         }
 
         public void SetBusy(bool busy)

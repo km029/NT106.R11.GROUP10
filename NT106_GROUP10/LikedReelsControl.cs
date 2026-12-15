@@ -17,6 +17,8 @@ namespace NT106_GROUP10
 
         // Báo cho MainForm quay lại trang Reels
         public event EventHandler BackRequested;
+        // Báo cho MainForm đồng bộ trạng thái tim về ReelsControl
+        public event EventHandler<ReelItem> LikeChanged;
 
         public LikedReelsControl()
         {
@@ -109,6 +111,7 @@ namespace NT106_GROUP10
 
                 item.IsLiked = result.IsLiked;
                 item.LikeCount = result.LikeCount;
+                LikeChanged?.Invoke(this, item);
 
                 if (!result.IsLiked)
                 {
