@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net;
 using System.Security.Cryptography;
@@ -14,6 +15,9 @@ namespace NT106_GROUP10
     {
         private readonly List<ReelItem> _reels = new List<ReelItem>();
         private EmbeddedVideoPlayer _player;
+        private PictureBox _playOverlay;
+        private bool _overlayShowPause = false;
+        private Timer _overlayTimer;
         private int _index = 0;
         private int _playToken = 0;
         private bool _loaded = false;
@@ -34,9 +38,14 @@ namespace NT106_GROUP10
             UiHelper.StyleCard(btnLike, radius: 22, borderHex: "#2A2F38");
             UiHelper.StyleCard(btnPrev, radius: 16, borderHex: "#2A2F38");
             UiHelper.StyleCard(btnNext, radius: 16, borderHex: "#2A2F38");
+            UiHelper.StyleCard(btnDelete, radius: 16, borderHex: "#FECACA");
+            UiHelper.StyleCard(btnUpload, radius: 16, borderHex: "#0095F6");
             UiHelper.StyleCard(btnOpenLiked, radius: 16, borderHex: "#FFE1E7");
 
-            // Nhúng control trình phát video (Dock = Fill) vào pnlVideoHost và đưa xuống dưới lớp overlay
+            btnLike.Font = new Font("Segoe UI Symbol", 15F, FontStyle.Regular);
+            btnLike.TextAlign = ContentAlignment.MiddleCenter;
+            btnDelete.Visible = false;
+
             _player = new EmbeddedVideoPlayer
             {
                 Dock = DockStyle.Fill,
@@ -45,11 +54,14 @@ namespace NT106_GROUP10
             pnlVideoHost.Controls.Add(_player);
             _player.SendToBack();
 
+            InitPlayOverlay();
+
             picAvatar.BringToFront();
             btnLike.BringToFront();
             lblLikeCount.BringToFront();
             btnPrev.BringToFront();
             btnNext.BringToFront();
+            btnDelete.BringToFront();
             lblAuthorName.BringToFront();
             lblTime.BringToFront();
             lblCaption.BringToFront();
@@ -60,7 +72,71 @@ namespace NT106_GROUP10
 
             this.Disposed += (s, e) =>
             {
+                try { _overlayTimer?.Stop(); _overlayTimer?.Dispose(); } catch { }
                 try { _player?.StopMedia(); } catch { }
+            };
+        }
+
+        private void InitPlayOverlay()
+        {
+            _playOverlay = new PictureBox
+            {
+                Size = new Size(76, 76),
+                Location = new Point((pnlVideoHost.Width - 76) / 2, (pnlVideoHost.Height - 76) / 2),
+                BackColor = Color.FromArgb(24, 24, 28),
+                Cursor = Cursors.Hand,
+                Visible = false
+            };
+
+            using (var gp = new GraphicsPath())
+            {
+                gp.AddEllipse(0, 0, _playOverlay.Width, _playOverlay.Height);
+                _playOverlay.Region = new Region(gp);
+            }
+
+            _playOverlay.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var bg = new SolidBrush(Color.FromArgb(32, 34, 40)))
+                {
+                    e.Graphics.FillEllipse(bg, 0, 0, _playOverlay.Width - 1, _playOverlay.Height - 1);
+                }
+
+                int cx = _playOverlay.Width / 2;
+                int cy = _playOverlay.Height / 2;
+                using (var white = new SolidBrush(Color.White))
+                {
+                    if (_overlayShowPause)
+                    {
+                        e.Graphics.FillRectangle(white, cx - 12, cy - 15, 8, 30);
+                        e.Graphics.FillRectangle(white, cx + 4, cy - 15, 8, 30);
+                    }
+                    else
+                    {
+                        using (var tri = new GraphicsPath())
+                        {
+                            tri.AddPolygon(new[]
+                            {
+                                new Point(cx - 10, cy - 16),
+                                new Point(cx - 10, cy + 16),
+                                new Point(cx + 18, cy)
+                            });
+                            e.Graphics.FillPath(white, tri);
+                        }
+                    }
+                }
+            };
+
+            _playOverlay.Click += (s, e) => TogglePlayPause();
+            pnlVideoHost.Controls.Add(_playOverlay);
+            _playOverlay.BringToFront();
+
+            _overlayTimer = new Timer { Interval = 1200 };
+            _overlayTimer.Tick += (s, e) =>
+            {
+                _overlayTimer.Stop();
+                if (_playOverlay != null && !_playOverlay.IsDisposed)
+                    _playOverlay.Visible = false;
             };
         }
 
@@ -70,7 +146,6 @@ namespace NT106_GROUP10
             Card.Top = Math.Max(0, (this.ClientSize.Height - Card.Height) / 2);
         }
 
-        // Gọi từ MainForm mỗi khi mở tab Reels
         public async Task RefreshAsync()
         {
             if (_loading) return;
@@ -94,6 +169,7 @@ namespace NT106_GROUP10
                     _loaded = false;
                     lblTitle.Text = "Video ngắn";
                     SetInfoLabels(null);
+                    btnDelete.Visible = false;
                     ShowStatus("Chưa có video nào.\nHãy quay lại sau nhé!");
                 }
                 else
@@ -114,7 +190,6 @@ namespace NT106_GROUP10
             }
         }
 
-        // Đồng bộ trạng thái tim khi thay đổi từ LikedReelsControl
         public void SyncLikeState(ReelItem updatedItem)
         {
             if (updatedItem == null || _reels.Count == 0) return;
@@ -129,6 +204,194 @@ namespace NT106_GROUP10
             {
                 UpdateLikeButton(target.IsLiked);
                 lblLikeCount.Text = target.LikeCount.ToString();
+            }
+        }
+
+        private async Task UploadReelAsync()
+        {
+            using (var ofd = new OpenFileDialog())
+            {
+                ofd.Title = "Chọn video MP4 để đăng";
+                ofd.Filter = "Video MP4 (*.mp4)|*.mp4";
+                if (ofd.ShowDialog(this) != DialogResult.OK) return;
+
+                if (!ShowUploadDialog(Path.GetFileName(ofd.FileName), out string caption, out string privacy))
+                    return;
+
+                btnUpload.Enabled = false;
+                btnUpload.Text = "Đang đăng...";
+                PausePlayback();
+                try
+                {
+                    ReelItem created = await SupabaseReelsService.CreateReelAsync(ofd.FileName, caption, privacy);
+                    if (created != null)
+                    {
+                        _reels.Insert(0, created);
+                        _loaded = true;
+                        _index = 0;
+                        await ShowCurrentAsync();
+                        MessageBox.Show(this, "Đăng video thành công!", "Reels",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Không đăng được video.\n" + ex.Message, "Reels",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ResumePlayback();
+                }
+                finally
+                {
+                    if (!IsDisposed)
+                    {
+                        btnUpload.Enabled = true;
+                        btnUpload.Text = "+ Đăng video";
+                    }
+                }
+            }
+        }
+
+        private bool ShowUploadDialog(string fileName, out string caption, out string privacy)
+        {
+            caption = "";
+            privacy = "public";
+
+            using (var dlg = new Form())
+            {
+                dlg.Text = "Đăng video Reels mới";
+                dlg.Size = new Size(400, 290);
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.BackColor = Color.White;
+
+                var lblFile = new Label
+                {
+                    Text = "File: " + fileName,
+                    Location = new Point(20, 16),
+                    Size = new Size(344, 22),
+                    Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(31, 41, 55),
+                    AutoEllipsis = true
+                };
+
+                var lblCap = new Label
+                {
+                    Text = "Mô tả video:",
+                    Location = new Point(20, 46),
+                    Size = new Size(120, 20),
+                    Font = new Font("Segoe UI", 9F)
+                };
+
+                var txtCaption = new TextBox
+                {
+                    Location = new Point(20, 68),
+                    Size = new Size(344, 72),
+                    Multiline = true,
+                    Font = new Font("Segoe UI", 9.5F)
+                };
+
+                var lblPri = new Label
+                {
+                    Text = "Quyền riêng tư:",
+                    Location = new Point(20, 152),
+                    Size = new Size(110, 24),
+                    Font = new Font("Segoe UI", 9F)
+                };
+
+                var cboPrivacy = new ComboBox
+                {
+                    Location = new Point(135, 150),
+                    Size = new Size(229, 26),
+                    DropDownStyle = ComboBoxStyle.DropDownList,
+                    Font = new Font("Segoe UI", 9F)
+                };
+                cboPrivacy.Items.Add("Công khai (public)");
+                cboPrivacy.Items.Add("Riêng tư (private)");
+                cboPrivacy.SelectedIndex = 0;
+
+                var btnPost = new Button
+                {
+                    Text = "Đăng video",
+                    Location = new Point(254, 198),
+                    Size = new Size(110, 34),
+                    BackColor = Color.FromArgb(0, 149, 246),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                    DialogResult = DialogResult.OK
+                };
+                btnPost.FlatAppearance.BorderSize = 0;
+
+                var btnCancel = new Button
+                {
+                    Text = "Hủy",
+                    Location = new Point(164, 198),
+                    Size = new Size(80, 34),
+                    BackColor = Color.FromArgb(243, 244, 246),
+                    FlatStyle = FlatStyle.Flat,
+                    DialogResult = DialogResult.Cancel
+                };
+                btnCancel.FlatAppearance.BorderSize = 0;
+
+                dlg.Controls.AddRange(new Control[] { lblFile, lblCap, txtCaption, lblPri, cboPrivacy, btnCancel, btnPost });
+                dlg.AcceptButton = btnPost;
+                dlg.CancelButton = btnCancel;
+
+                if (dlg.ShowDialog(this) != DialogResult.OK) return false;
+
+                caption = txtCaption.Text.Trim();
+                privacy = cboPrivacy.SelectedIndex == 1 ? "private" : "public";
+                return true;
+            }
+        }
+
+        private async Task DeleteCurrentReelAsync()
+        {
+            if (_reels.Count == 0) return;
+
+            ReelItem item = _reels[_index];
+            if (!SupabaseReelsService.IsOwnedByCurrentUser(item)) return;
+
+            DialogResult confirm = MessageBox.Show(
+                this,
+                "Bạn có chắc muốn xóa video này không?",
+                "Xác nhận xóa video",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (confirm != DialogResult.Yes) return;
+
+            btnDelete.Enabled = false;
+            try
+            {
+                try { _player.StopMedia(); } catch { }
+                await SupabaseReelsService.DeleteReelAsync(item.Id, item.VideoUrl);
+
+                _reels.RemoveAt(_index);
+                if (_reels.Count == 0)
+                {
+                    _loaded = false;
+                    lblTitle.Text = "Video ngắn";
+                    SetInfoLabels(null);
+                    btnDelete.Visible = false;
+                    ShowStatus("Chưa có video nào.\nHãy quay lại sau nhé!");
+                }
+                else
+                {
+                    if (_index >= _reels.Count) _index = _reels.Count - 1;
+                    await ShowCurrentAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Không xóa được video.\n" + ex.Message,
+                    "Reels", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (!IsDisposed) btnDelete.Enabled = true;
             }
         }
 
@@ -148,7 +411,10 @@ namespace NT106_GROUP10
             UpdateLikeButton(item.IsLiked);
             btnPrev.Enabled = _index > 0;
             btnNext.Enabled = _index < _reels.Count - 1;
+            btnDelete.Visible = SupabaseReelsService.IsOwnedByCurrentUser(item);
             HideStatus();
+            _overlayTimer?.Stop();
+            if (_playOverlay != null) _playOverlay.Visible = false;
 
             _ = LoadAvatarAsync(item.AuthorAvatar, token);
 
@@ -160,13 +426,11 @@ namespace NT106_GROUP10
 
             try
             {
-                // 1. Hiện khung player trước để Windows tạo Handle hoàn chỉnh
                 _player.Dock = DockStyle.Fill;
                 _player.Visible = true;
                 _player.SendToBack();
                 _player.EnsureInitialized();
 
-                // 2. Tải về file .mp4 chuẩn trong thư mục tạm
                 string localMp4 = await DownloadMp4ToCacheAsync(item.VideoUrl);
                 if (token != _playToken || IsDisposed) return;
 
@@ -174,8 +438,6 @@ namespace NT106_GROUP10
                     ? localMp4
                     : item.VideoUrl;
 
-                // 3. Đẩy lệnh phát sau khi UI đã cập nhật xong handle
-                // 3. Đẩy lệnh phát sau khi UI đã cập nhật xong handle
                 this.BeginInvoke((Action)(() =>
                 {
                     if (token != _playToken || IsDisposed) return;
@@ -194,7 +456,8 @@ namespace NT106_GROUP10
         private static async Task<string> DownloadMp4ToCacheAsync(string url)
         {
             if (string.IsNullOrWhiteSpace(url)) return null;
-            if (File.Exists(url)) return url;
+            string cleanUrl = url.Trim().Trim('"');
+            if (File.Exists(cleanUrl)) return cleanUrl;
 
             string cacheDir = Path.Combine(Path.GetTempPath(), "nt106_reels_cache");
             Directory.CreateDirectory(cacheDir);
@@ -202,7 +465,7 @@ namespace NT106_GROUP10
             string hash;
             using (var sha = SHA256.Create())
             {
-                byte[] bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(url));
+                byte[] bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(cleanUrl));
                 hash = BitConverter.ToString(bytes).Replace("-", "").Substring(0, 16);
             }
 
@@ -215,7 +478,7 @@ namespace NT106_GROUP10
             {
                 using (var wc = new WebClient())
                 {
-                    await wc.DownloadFileTaskAsync(new Uri(url), tempPath);
+                    await wc.DownloadFileTaskAsync(new Uri(cleanUrl), tempPath);
                 }
 
                 if (File.Exists(tempPath) && new FileInfo(tempPath).Length > 1024)
@@ -277,6 +540,8 @@ namespace NT106_GROUP10
 
         private void ShowStatus(string message)
         {
+            _overlayTimer?.Stop();
+            if (_playOverlay != null) _playOverlay.Visible = false;
             lblEmpty.Text = message;
             lblEmpty.Visible = true;
             lblEmpty.BringToFront();
@@ -288,7 +553,7 @@ namespace NT106_GROUP10
             lblEmpty.Visible = false;
         }
 
-        private void TogglePlayPause()
+        public void TogglePlayPause()
         {
             if (_reels.Count == 0) return;
             try
@@ -297,11 +562,22 @@ namespace NT106_GROUP10
                 {
                     _player.ResumeMedia();
                     _isPaused = false;
+                    _overlayShowPause = false;
                 }
                 else
                 {
                     _player.PauseMedia();
                     _isPaused = true;
+                    _overlayShowPause = true;
+                }
+
+                if (_playOverlay != null)
+                {
+                    _playOverlay.Visible = true;
+                    _playOverlay.Invalidate();
+                    _playOverlay.BringToFront();
+                    _overlayTimer.Stop();
+                    _overlayTimer.Start();
                 }
             }
             catch { }
@@ -337,7 +613,7 @@ namespace NT106_GROUP10
             }
         }
 
-        private async Task NavigateAsync(int delta)
+        public async Task NavigateAsync(int delta)
         {
             int next = _index + delta;
             if (next < 0 || next >= _reels.Count) return;
@@ -351,6 +627,8 @@ namespace NT106_GROUP10
         {
             if (_reels.Count == 0) return;
             _isPaused = true;
+            _overlayTimer?.Stop();
+            if (_playOverlay != null) _playOverlay.Visible = false;
             try { _player.PauseMedia(); } catch { }
         }
 
@@ -358,6 +636,8 @@ namespace NT106_GROUP10
         {
             if (_reels.Count == 0 || !_isPaused) return;
             _isPaused = false;
+            _overlayTimer?.Stop();
+            if (_playOverlay != null) _playOverlay.Visible = false;
             try
             {
                 if (_player.IsPlaying()) return;
@@ -375,6 +655,16 @@ namespace NT106_GROUP10
                 if (keyData == Keys.Space) { TogglePlayPause(); return true; }
             }
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private async void btnUpload_Click(object sender, EventArgs e)
+        {
+            await UploadReelAsync();
+        }
+
+        private async void btnDelete_Click(object sender, EventArgs e)
+        {
+            await DeleteCurrentReelAsync();
         }
 
         private async void btnPrev_Click(object sender, EventArgs e)
@@ -395,6 +685,10 @@ namespace NT106_GROUP10
         private void btnOpenLiked_Click(object sender, EventArgs e)
         {
             OpenLikedRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void lblEmpty_Click(object sender, EventArgs e)
+        {
         }
     }
 }

@@ -50,6 +50,7 @@ namespace NT106_GROUP10
             // Mặc định chọn sẵn Trang chủ khi mở app
             SelectTab(Home);
             Home_Click(Home, EventArgs.Empty);
+
         }
 
         // Hàm dùng chung để nhúng và chuyển đổi các trang vào panel bên phải
@@ -322,6 +323,7 @@ namespace NT106_GROUP10
         }
 
         // Mở trang "Video đã tim" từ nút trên trang Reels
+        // Mở trang "Video đã tim" từ nút trên trang Reels
         private async void ShowLikedReels()
         {
             _reelsControl?.PausePlayback();
@@ -341,6 +343,30 @@ namespace NT106_GROUP10
             await _likedReelsControl.RefreshAsync();
         }
 
-
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (_currentPage == _reelsControl && _reelsControl != null && _reelsControl.Visible)
+            {
+                if (keyData == Keys.Space)
+                {
+                    _reelsControl.TogglePlayPause();
+                    return true;
+                }
+                if (keyData == Keys.Up)
+                {
+                    _ = _reelsControl.NavigateAsync(-1);
+                    return true;
+                }
+                if (keyData == Keys.Down)
+                {
+                    _ = _reelsControl.NavigateAsync(1);
+                    return true;
+                }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
     }
 }
+
+
+   

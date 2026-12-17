@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -44,6 +45,24 @@ namespace NT106_GROUP10
             Timeout = TimeSpan.FromSeconds(30)
         };
 
+        private static readonly HttpClient UploadHttp = new HttpClient
+        {
+            Timeout = TimeSpan.FromMinutes(3)
+        };
+
+        public static string GetCurrentUserId()
+        {
+            return (SupabaseAuthService.CurrentUserId ?? UserSession.UserId ?? "").Trim();
+        }
+
+        public static bool IsOwnedByCurrentUser(ReelItem item)
+        {
+            string currentUserId = GetCurrentUserId();
+            return item != null
+                && !string.IsNullOrEmpty(currentUserId)
+                && string.Equals(item.UserId, currentUserId, StringComparison.OrdinalIgnoreCase);
+        }
+
         private static HttpRequestMessage CreateRequest(HttpMethod method, string url)
         {
             var req = new HttpRequestMessage(method, url);
@@ -56,7 +75,7 @@ namespace NT106_GROUP10
         // 1. Lấy danh sách Reels để phát trên ReelsControl
         public static async Task<List<ReelItem>> GetReelsAsync(int limit = 50)
         {
-            string currentUserId = (SupabaseAuthService.CurrentUserId ?? UserSession.UserId ?? "").Trim();
+            string currentUserId = GetCurrentUserId();
             string url = $"{BaseUrl}/rest/v1/reels?select=id,user_id,video_url,caption,privacy,created_at,profiles(username,display_name,avatar_url),reel_likes(user_id)&order=created_at.desc&limit={limit}";
 
             using (var req = CreateRequest(HttpMethod.Get, url))
@@ -82,7 +101,7 @@ namespace NT106_GROUP10
         // 2. Lấy danh sách video đã thả tim của user hiện tại
         public static async Task<List<ReelItem>> GetLikedReelsAsync()
         {
-            string currentUserId = (SupabaseAuthService.CurrentUserId ?? UserSession.UserId ?? "").Trim();
+            string currentUserId = GetCurrentUserId();
             if (string.IsNullOrEmpty(currentUserId))
                 return new List<ReelItem>();
 
@@ -110,7 +129,6 @@ namespace NT106_GROUP10
                     }
                 }
 
-                // Sắp xếp theo thời điểm thả tim mới nhất (tránh lỗi order trùng cột created_at trên PostgREST)
                 return parsed.OrderByDescending(x => x.LikedAt)
                              .Select(x => x.Reel)
                              .ToList();
@@ -142,6 +160,97 @@ namespace NT106_GROUP10
                         LikeCount = arr[0]["like_count"]?.Value<int>() ?? 0
                     };
                 }
+            }
+        }
+
+        // 4. Upload video MP4 lên Storage và tạo dòng mới trong public.reels
+        public static async Task<ReelItem> CreateReelAsync(string localFilePath, string caption, string privacy = "public")
+        {
+            string currentUserId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(currentUserId))
+                throw new Exception("Bạn cần đăng nhập để đăng video.");
+
+            if (string.IsNullOrWhiteSpace(localFilePath) || !File.Exists(localFilePath))
+                throw new Exception("Không tìm thấy file video đã chọn.");
+
+            string objectPath = $"{currentUserId}/{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{Guid.NewGuid():N}.mp4";
+            string uploadUrl = $"{BaseUrl}/storage/v1/object/reels/{objectPath}";
+
+            byte[] fileBytes = File.ReadAllBytes(localFilePath);
+            using (var req = CreateRequest(HttpMethod.Post, uploadUrl))
+            {
+                req.Headers.Add("x-upsert", "true");
+                var content = new ByteArrayContent(fileBytes);
+                content.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
+                req.Content = content;
+
+                using (var res = await UploadHttp.SendAsync(req).ConfigureAwait(false))
+                {
+                    string body = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    if (!res.IsSuccessStatusCode)
+                        throw new Exception("Lỗi upload video lên Storage: " + body);
+                }
+            }
+
+            string publicVideoUrl = $"{BaseUrl}/storage/v1/object/public/reels/{objectPath}";
+            string insertUrl = $"{BaseUrl}/rest/v1/reels?select=id,user_id,video_url,caption,privacy,created_at,profiles(username,display_name,avatar_url),reel_likes(user_id)";
+            var payload = new
+            {
+                user_id = currentUserId,
+                video_url = publicVideoUrl,
+                caption = caption ?? "",
+                privacy = string.IsNullOrWhiteSpace(privacy) ? "public" : privacy
+            };
+
+            using (var req = CreateRequest(HttpMethod.Post, insertUrl))
+            {
+                req.Headers.Add("Prefer", "return=representation");
+                req.Content = new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json");
+
+                using (var res = await Http.SendAsync(req).ConfigureAwait(false))
+                {
+                    string body = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    if (!res.IsSuccessStatusCode)
+                        throw new Exception("Lỗi lưu thông tin video: " + body);
+
+                    JArray arr = JArray.Parse(body);
+                    if (arr.Count == 0) return null;
+                    return ParseReelObject(arr[0] as JObject, currentUserId);
+                }
+            }
+        }
+
+        // 5. Xóa video của chính mình (xóa DB và xóa luôn file trên Storage nếu có)
+        public static async Task DeleteReelAsync(string reelId, string videoUrl = null)
+        {
+            string currentUserId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(currentUserId) || string.IsNullOrWhiteSpace(reelId))
+                throw new Exception("Thiếu thông tin để xóa video.");
+
+            string deleteUrl = $"{BaseUrl}/rest/v1/reels?id=eq.{reelId}&user_id=eq.{currentUserId}";
+            using (var req = CreateRequest(HttpMethod.Delete, deleteUrl))
+            using (var res = await Http.SendAsync(req).ConfigureAwait(false))
+            {
+                string body = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (!res.IsSuccessStatusCode)
+                    throw new Exception("Lỗi xóa video: " + body);
+            }
+
+            string publicPrefix = $"{BaseUrl}/storage/v1/object/public/reels/";
+            if (!string.IsNullOrWhiteSpace(videoUrl) &&
+                videoUrl.StartsWith(publicPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string objectPath = videoUrl.Substring(publicPrefix.Length);
+                string storageDeleteUrl = $"{BaseUrl}/storage/v1/object/reels/{objectPath}";
+                try
+                {
+                    using (var req = CreateRequest(HttpMethod.Delete, storageDeleteUrl))
+                    using (var res = await Http.SendAsync(req).ConfigureAwait(false))
+                    {
+                        // Bỏ qua lỗi Storage nếu file không tồn tại
+                    }
+                }
+                catch { }
             }
         }
 
