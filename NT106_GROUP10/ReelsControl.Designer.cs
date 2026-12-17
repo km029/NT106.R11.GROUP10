@@ -30,11 +30,14 @@
             this.btnDelete = new System.Windows.Forms.Button();
             this.lblAuthorName = new System.Windows.Forms.Label();
             this.lblTime = new System.Windows.Forms.Label();
+            this.lblDuration = new System.Windows.Forms.Label();
             this.lblCaption = new System.Windows.Forms.Label();
+            this.picProgressBar = new System.Windows.Forms.PictureBox();
             this.pnlVideoHost = new System.Windows.Forms.Panel();
             this.lblEmpty = new System.Windows.Forms.Label();
             this.Card.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.picProgressBar)).BeginInit();
             this.pnlVideoHost.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -54,7 +57,9 @@
             this.Card.Controls.Add(this.btnDelete);
             this.Card.Controls.Add(this.lblAuthorName);
             this.Card.Controls.Add(this.lblTime);
+            this.Card.Controls.Add(this.lblDuration);
             this.Card.Controls.Add(this.lblCaption);
+            this.Card.Controls.Add(this.picProgressBar);
             this.Card.Controls.Add(this.pnlVideoHost);
             this.Card.Location = new System.Drawing.Point(260, 0);
             this.Card.Margin = new System.Windows.Forms.Padding(2);
@@ -109,7 +114,7 @@
             // 
             // pnlDivider
             // 
-            this.pnlDivider.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            this.pnlDivider.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.pnlDivider.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
             this.pnlDivider.Location = new System.Drawing.Point(0, 54);
@@ -216,7 +221,7 @@
             this.lblAuthorName.BackColor = System.Drawing.Color.White;
             this.lblAuthorName.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
             this.lblAuthorName.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
-            this.lblAuthorName.Location = new System.Drawing.Point(84, 744);
+            this.lblAuthorName.Location = new System.Drawing.Point(84, 754);
             this.lblAuthorName.Name = "lblAuthorName";
             this.lblAuthorName.Size = new System.Drawing.Size(128, 30);
             this.lblAuthorName.TabIndex = 11;
@@ -229,11 +234,24 @@
             this.lblTime.BackColor = System.Drawing.Color.White;
             this.lblTime.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this.lblTime.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(116)))), ((int)(((byte)(139)))));
-            this.lblTime.Location = new System.Drawing.Point(86, 721);
+            this.lblTime.Location = new System.Drawing.Point(86, 730);
             this.lblTime.Name = "lblTime";
             this.lblTime.Size = new System.Drawing.Size(81, 23);
             this.lblTime.TabIndex = 12;
             this.lblTime.Text = "Thời gian";
+            // 
+            // lblDuration
+            // 
+            this.lblDuration.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.lblDuration.BackColor = System.Drawing.Color.White;
+            this.lblDuration.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
+            this.lblDuration.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(116)))), ((int)(((byte)(139)))));
+            this.lblDuration.Location = new System.Drawing.Point(346, 719);
+            this.lblDuration.Name = "lblDuration";
+            this.lblDuration.Size = new System.Drawing.Size(100, 18);
+            this.lblDuration.TabIndex = 19;
+            this.lblDuration.Text = "0:00 / 0:00";
+            this.lblDuration.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // lblCaption
             // 
@@ -242,11 +260,22 @@
             this.lblCaption.BackColor = System.Drawing.Color.White;
             this.lblCaption.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.lblCaption.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblCaption.Location = new System.Drawing.Point(86, 784);
+            this.lblCaption.Location = new System.Drawing.Point(86, 788);
             this.lblCaption.Name = "lblCaption";
             this.lblCaption.Size = new System.Drawing.Size(360, 44);
             this.lblCaption.TabIndex = 13;
             this.lblCaption.Text = "Mô tả video...";
+            // 
+            // picProgressBar
+            // 
+            this.picProgressBar.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.picProgressBar.BackColor = System.Drawing.Color.White;
+            this.picProgressBar.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.picProgressBar.Location = new System.Drawing.Point(84, 700);
+            this.picProgressBar.Name = "picProgressBar";
+            this.picProgressBar.Size = new System.Drawing.Size(362, 10);
+            this.picProgressBar.TabIndex = 18;
+            this.picProgressBar.TabStop = false;
             // 
             // pnlVideoHost
             // 
@@ -283,8 +312,10 @@
             this.Card.ResumeLayout(false);
             this.Card.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picAvatar)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.picProgressBar)).EndInit();
             this.pnlVideoHost.ResumeLayout(false);
             this.ResumeLayout(false);
+
         }
 
         #endregion
@@ -293,9 +324,11 @@
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Panel pnlDivider;
         public System.Windows.Forms.Label lblTime;
+        public System.Windows.Forms.Label lblDuration;
         public System.Windows.Forms.Button btnUpload;
         public System.Windows.Forms.Button btnOpenLiked;
         public System.Windows.Forms.Panel pnlVideoHost;
+        public System.Windows.Forms.PictureBox picProgressBar;
         public System.Windows.Forms.Label lblCaption;
         public System.Windows.Forms.Label lblLikeCount;
         public System.Windows.Forms.Button btnLike;

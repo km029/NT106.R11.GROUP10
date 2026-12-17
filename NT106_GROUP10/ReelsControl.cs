@@ -18,6 +18,11 @@ namespace NT106_GROUP10
         private PictureBox _playOverlay;
         private bool _overlayShowPause = false;
         private Timer _overlayTimer;
+        private Timer _progressTimer;
+        private ToolTip _seekTip;
+        private bool _isDraggingSeek = false;
+        private int _currentDurationMs = 0;
+        private int _currentPositionMs = 0;
         private int _index = 0;
         private int _playToken = 0;
         private bool _loaded = false;
@@ -55,6 +60,7 @@ namespace NT106_GROUP10
             _player.SendToBack();
 
             InitPlayOverlay();
+            InitProgressBar();
 
             picAvatar.BringToFront();
             btnLike.BringToFront();
@@ -64,6 +70,8 @@ namespace NT106_GROUP10
             btnDelete.BringToFront();
             lblAuthorName.BringToFront();
             lblTime.BringToFront();
+            lblDuration.BringToFront();
+            picProgressBar.BringToFront();
             lblCaption.BringToFront();
             lblEmpty.BringToFront();
 
@@ -74,6 +82,7 @@ namespace NT106_GROUP10
             {
                 try { _overlayTimer?.Stop(); _overlayTimer?.Dispose(); } catch { }
                 try { _player?.StopMedia(); } catch { }
+                try { _progressTimer?.Stop(); _progressTimer?.Dispose(); _seekTip?.Dispose(); } catch { }
             };
         }
 
@@ -138,6 +147,107 @@ namespace NT106_GROUP10
                 if (_playOverlay != null && !_playOverlay.IsDisposed)
                     _playOverlay.Visible = false;
             };
+        }
+
+        private void InitProgressBar()
+        {
+            picProgressBar.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                int trackY = picProgressBar.Height / 2 - 2;
+                int trackH = 4;
+                int pad = 6;
+                int usableW = Math.Max(1, picProgressBar.Width - pad * 2);
+
+                using (var trackBrush = new SolidBrush(Color.FromArgb(203, 213, 225)))
+                {
+                    e.Graphics.FillRectangle(trackBrush, pad, trackY, usableW, trackH);
+                }
+
+                float ratio = (_currentDurationMs > 0)
+                    ? Math.Max(0f, Math.Min(1f, (float)_currentPositionMs / _currentDurationMs))
+                    : 0f;
+                int fillW = (int)(usableW * ratio);
+
+                using (var fillBrush = new SolidBrush(Color.FromArgb(15, 23, 42)))
+                {
+                    if (fillW > 0)
+                        e.Graphics.FillRectangle(fillBrush, pad, trackY, fillW, trackH);
+                }
+
+                int thumbSize = 12;
+                int thumbX = pad + fillW - thumbSize / 2;
+                int thumbY = picProgressBar.Height / 2 - thumbSize / 2;
+                using (var thumbFill = new SolidBrush(Color.White))
+                using (var thumbPen = new Pen(Color.FromArgb(15, 23, 42), 1.8f))
+                {
+                    e.Graphics.FillEllipse(thumbFill, thumbX, thumbY, thumbSize, thumbSize);
+                    e.Graphics.DrawEllipse(thumbPen, thumbX, thumbY, thumbSize, thumbSize);
+                }
+            };
+
+            _seekTip = new ToolTip { InitialDelay = 100, ReshowDelay = 50 };
+
+            picProgressBar.MouseDown += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Left || _currentDurationMs <= 0) return;
+                _isDraggingSeek = true;
+                SeekByMouseX(e.X);
+            };
+
+            picProgressBar.MouseMove += (s, e) =>
+            {
+                if (_currentDurationMs <= 0) return;
+                int pad = 6;
+                int usableW = Math.Max(1, picProgressBar.Width - pad * 2);
+                float ratio = Math.Max(0f, Math.Min(1f, (float)(e.X - pad) / usableW));
+                int hoverMs = (int)(_currentDurationMs * ratio);
+                _seekTip.SetToolTip(picProgressBar, FormatTimeMs(hoverMs));
+
+                if (_isDraggingSeek)
+                    SeekByMouseX(e.X);
+            };
+
+            picProgressBar.MouseUp += (s, e) => _isDraggingSeek = false;
+
+            _progressTimer = new Timer { Interval = 150 };
+            _progressTimer.Tick += (s, e) =>
+            {
+                if (IsDisposed || !Visible || _isDraggingSeek || _reels.Count == 0) return;
+
+                int dur = _player.GetDurationMs();
+                int pos = _player.GetPositionMs();
+                if (dur > 0)
+                {
+                    _currentDurationMs = dur;
+                    _currentPositionMs = Math.Max(0, Math.Min(dur, pos));
+                    lblDuration.Text = $"{FormatTimeMs(_currentPositionMs)} / {FormatTimeMs(_currentDurationMs)}";
+                    picProgressBar.Invalidate();
+                }
+            };
+            _progressTimer.Start();
+        }
+
+        private void SeekByMouseX(int mouseX)
+        {
+            if (_currentDurationMs <= 0) return;
+            int pad = 6;
+            int usableW = Math.Max(1, picProgressBar.Width - pad * 2);
+            float ratio = Math.Max(0f, Math.Min(1f, (float)(mouseX - pad) / usableW));
+            int targetMs = (int)(_currentDurationMs * ratio);
+            _currentPositionMs = targetMs;
+            _player?.SeekTo(targetMs);
+            lblDuration.Text = $"{FormatTimeMs(_currentPositionMs)} / {FormatTimeMs(_currentDurationMs)}";
+            picProgressBar.Invalidate();
+        }
+
+        private static string FormatTimeMs(int ms)
+        {
+            if (ms < 0) ms = 0;
+            TimeSpan t = TimeSpan.FromMilliseconds(ms);
+            return t.TotalHours >= 1
+                ? $"{(int)t.TotalHours}:{t.Minutes:D2}:{t.Seconds:D2}"
+                : $"{(int)t.TotalMinutes}:{t.Seconds:D2}";
         }
 
         private void CanGiuaKhungChinh()
@@ -413,6 +523,10 @@ namespace NT106_GROUP10
             btnNext.Enabled = _index < _reels.Count - 1;
             btnDelete.Visible = SupabaseReelsService.IsOwnedByCurrentUser(item);
             HideStatus();
+            _currentPositionMs = 0;
+            _currentDurationMs = 0;
+            lblDuration.Text = "0:00 / 0:00";
+            picProgressBar.Invalidate();
             _overlayTimer?.Stop();
             if (_playOverlay != null) _playOverlay.Visible = false;
 

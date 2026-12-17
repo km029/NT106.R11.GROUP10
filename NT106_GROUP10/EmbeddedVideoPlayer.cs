@@ -143,7 +143,22 @@ namespace NT106_GROUP10
             catch { }
             return 0;
         }
-
+        public void SeekTo(int positionMs)
+        {
+            try
+            {
+                if (_mediaPlayer != null && _mediaPlayer.IsSeekable)
+                {
+                    long duration = _mediaPlayer.Length;
+                    if (duration > 0)
+                    {
+                        long target = Math.Max(0, Math.Min(duration, positionMs));
+                        _mediaPlayer.Time = target;
+                    }
+                }
+            }
+            catch { }
+        }
         public bool IsPlaying()
         {
             return _mediaPlayer != null && _mediaPlayer.IsPlaying;
