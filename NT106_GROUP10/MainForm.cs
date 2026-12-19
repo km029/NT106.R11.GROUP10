@@ -317,6 +317,20 @@ namespace NT106_GROUP10
             {
                 _reelsControl = new ReelsControl();
                 _reelsControl.OpenLikedRequested += (s, args) => ShowLikedReels();
+                _reelsControl.OpenProfileRequested += (s, user) =>
+                {
+                    if (user == null) return;
+
+                    string myId = SupabaseAuthService.CurrentUserId ?? UserSession.UserId;
+                    if (string.Equals(user.Id, myId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        SelectTab(Profile);
+                        Profile_Click(Profile, EventArgs.Empty);
+                        return;
+                    }
+
+                    ShowFriendProfile(user);
+                };
             }
             ShowPage(_reelsControl);
             await _reelsControl.RefreshAsync();

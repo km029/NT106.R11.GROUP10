@@ -33,7 +33,10 @@ namespace NT106_GROUP10
         // Báo cho MainForm mở trang "Video đã tim"
         public event EventHandler OpenLikedRequested;
 
-        public ReelsControl()
+        // Báo cho MainForm mở trang cá nhân của tác giả video
+        internal event EventHandler<UserSearchResult> OpenProfileRequested;
+
+        public ReelsControl()   
         {
             InitializeComponent();
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -75,6 +78,12 @@ namespace NT106_GROUP10
             lblCaption.BringToFront();
             lblEmpty.BringToFront();
 
+            // Click vào avatar hoặc @username để mở trang cá nhân
+            picAvatar.Cursor = Cursors.Hand;
+            lblAuthorName.Cursor = Cursors.Hand;
+            picAvatar.Click += (s, e) => OpenAuthorProfile();
+            lblAuthorName.Click += (s, e) => OpenAuthorProfile();
+
             pnlVideoHost.Click += (s, e) => TogglePlayPause();
             _player.Click += (s, e) => TogglePlayPause();
 
@@ -84,6 +93,26 @@ namespace NT106_GROUP10
                 try { _player?.StopMedia(); } catch { }
                 try { _progressTimer?.Stop(); _progressTimer?.Dispose(); _seekTip?.Dispose(); } catch { }
             };
+        }
+
+        private void OpenAuthorProfile()
+        {
+            if (_reels.Count == 0 || _index < 0 || _index >= _reels.Count) return;
+
+            ReelItem item = _reels[_index];
+            if (string.IsNullOrWhiteSpace(item.UserId)) return;
+
+            PausePlayback();
+
+            var targetUser = new UserSearchResult
+            {
+                Id = item.UserId,
+                Username = item.AuthorUsername,
+                DisplayName = item.AuthorName,
+                AvatarUrl = item.AuthorAvatar
+            };
+
+            OpenProfileRequested?.Invoke(this, targetUser);
         }
 
         private void InitPlayOverlay()
