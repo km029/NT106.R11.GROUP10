@@ -20,6 +20,7 @@ namespace NT106_GROUP10
         private MediaPlayer _mediaPlayer;
         private Media _currentMedia;
         private bool _loop = false;
+        private volatile bool _isDisposed = false;
         private readonly VideoClickMessageFilter _clickFilter;
 
         [DllImport("user32.dll")]
@@ -36,7 +37,7 @@ namespace NT106_GROUP10
 
         public void EnsureInitialized()
         {
-            if (IsDisposed) return;
+            if (_isDisposed || IsDisposed) return;
 
             if (!_vlcCoreInitialized)
             {
@@ -67,13 +68,13 @@ namespace NT106_GROUP10
 
         private void MediaPlayer_EndReached(object sender, EventArgs e)
         {
-            if (!_loop || IsDisposed) return;
+            if (!_loop || _isDisposed || IsDisposed) return;
 
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
-                    if (_loop && _currentMedia != null && _mediaPlayer != null && !IsDisposed)
+                    if (_loop && !_isDisposed && _currentMedia != null && _mediaPlayer != null && !IsDisposed)
                     {
                         _mediaPlayer.Stop();
                         _mediaPlayer.Play(_currentMedia);
@@ -90,16 +91,17 @@ namespace NT106_GROUP10
 
         public void SetVolume(int volume)
         {
+            if (_isDisposed || _mediaPlayer == null) return;
             try
             {
-                if (_mediaPlayer != null)
-                    _mediaPlayer.Volume = Math.Max(0, Math.Min(100, volume));
+                _mediaPlayer.Volume = Math.Max(0, Math.Min(100, volume));
             }
             catch { }
         }
 
         public void PlayMedia(string pathOrUrl)
         {
+            if (_isDisposed || IsDisposed) return;
             EnsureInitialized();
             if (_mediaPlayer == null || string.IsNullOrWhiteSpace(pathOrUrl)) return;
 
@@ -118,15 +120,16 @@ namespace NT106_GROUP10
 
         public string GetLastErrorOrStatus()
         {
-            if (_mediaPlayer == null) return "MediaPlayer = null";
+            if (_isDisposed || _mediaPlayer == null) return "MediaPlayer = null";
             return $"State={_mediaPlayer.State}";
         }
 
         public int GetDurationMs()
         {
+            if (_isDisposed || _mediaPlayer == null) return 0;
             try
             {
-                if (_mediaPlayer != null && _mediaPlayer.Length > 0)
+                if (_mediaPlayer.Length > 0)
                     return (int)_mediaPlayer.Length;
             }
             catch { }
@@ -135,19 +138,22 @@ namespace NT106_GROUP10
 
         public int GetPositionMs()
         {
+            if (_isDisposed || _mediaPlayer == null) return 0;
             try
             {
-                if (_mediaPlayer != null && _mediaPlayer.Time > 0)
+                if (_mediaPlayer.Time > 0)
                     return (int)_mediaPlayer.Time;
             }
             catch { }
             return 0;
         }
+
         public void SeekTo(int positionMs)
         {
+            if (_isDisposed || _mediaPlayer == null) return;
             try
             {
-                if (_mediaPlayer != null && _mediaPlayer.IsSeekable)
+                if (_mediaPlayer.IsSeekable)
                 {
                     long duration = _mediaPlayer.Length;
                     if (duration > 0)
@@ -159,68 +165,106 @@ namespace NT106_GROUP10
             }
             catch { }
         }
+
         public bool IsPlaying()
         {
-            return _mediaPlayer != null && _mediaPlayer.IsPlaying;
+            if (_isDisposed || _mediaPlayer == null) return false;
+            return _mediaPlayer.IsPlaying;
         }
 
         public bool HasEnded()
         {
-            return _mediaPlayer != null && _mediaPlayer.State == VLCState.Ended;
+            if (_isDisposed || _mediaPlayer == null) return false;
+            return _mediaPlayer.State == VLCState.Ended;
         }
 
         public void RestartMedia()
         {
+            if (_isDisposed || _mediaPlayer == null) return;
             try
             {
-                if (_mediaPlayer != null)
-                {
-                    _mediaPlayer.Time = 0;
-                    _mediaPlayer.Play();
-                }
+                _mediaPlayer.Time = 0;
+                _mediaPlayer.Play();
             }
             catch { }
         }
 
         public void PauseMedia()
         {
-            try { _mediaPlayer?.SetPause(true); } catch { }
+            if (_isDisposed || _mediaPlayer == null) return;
+            try { _mediaPlayer.SetPause(true); } catch { }
         }
 
         public void ResumeMedia()
         {
+            if (_isDisposed || _mediaPlayer == null) return;
             try
             {
-                if (_mediaPlayer != null)
-                {
-                    if (_mediaPlayer.State == VLCState.Paused)
-                        _mediaPlayer.SetPause(false);
-                    else
-                        _mediaPlayer.Play();
-                }
+                if (_mediaPlayer.State == VLCState.Paused)
+                    _mediaPlayer.SetPause(false);
+                else
+                    _mediaPlayer.Play();
             }
             catch { }
         }
 
         public void StopMedia()
         {
-            try { _mediaPlayer?.Stop(); } catch { }
+            if (_isDisposed || _mediaPlayer == null) return;
+            try
+            {
+                if (_mediaPlayer.State != VLCState.Stopped && _mediaPlayer.State != VLCState.NothingSpecial)
+                    _mediaPlayer.Stop();
+            }
+            catch { }
         }
 
         private void RaiseVideoClicked()
         {
-            OnClick(EventArgs.Empty);
+            if (!_isDisposed && !IsDisposed)
+                OnClick(EventArgs.Empty);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
+            if (!_isDisposed)
             {
-                try { Application.RemoveMessageFilter(_clickFilter); } catch { }
-                try { _mediaPlayer?.Stop(); } catch { }
-                try { _currentMedia?.Dispose(); } catch { }
-                try { _mediaPlayer?.Dispose(); } catch { }
-                try { _videoView?.Dispose(); } catch { }
+                _isDisposed = true;
+                _loop = false;
+
+                if (disposing)
+                {
+                    var mp = _mediaPlayer;
+                    _mediaPlayer = null;
+                    var media = _currentMedia;
+                    _currentMedia = null;
+                    var view = _videoView;
+                    _videoView = null;
+
+                    try { Application.RemoveMessageFilter(_clickFilter); } catch { }
+
+                    if (mp != null)
+                    {
+                        try { mp.EndReached -= MediaPlayer_EndReached; } catch { }
+                        try { mp.SetPause(true); } catch { }
+                    }
+
+                    if (view != null)
+                    {
+                        try { view.MediaPlayer = null; } catch { }
+                        try { view.Dispose(); } catch { }
+                    }
+
+                    if (mp != null)
+                    {
+                        try { mp.Dispose(); } catch { }
+                    }
+
+                    if (media != null)
+                    {
+                        try { media.Dispose(); } catch { }
+                    }
+                }
             }
             base.Dispose(disposing);
         }
@@ -237,7 +281,7 @@ namespace NT106_GROUP10
 
             public bool PreFilterMessage(ref Message m)
             {
-                if (m.Msg == WM_LBUTTONUP && !_owner.IsDisposed && _owner.Visible && _owner.IsHandleCreated)
+                if (m.Msg == WM_LBUTTONUP && !_owner._isDisposed && !_owner.IsDisposed && _owner.Visible && _owner.IsHandleCreated)
                 {
                     if (m.HWnd == _owner.Handle || IsChild(_owner.Handle, m.HWnd))
                     {
