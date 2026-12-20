@@ -29,6 +29,9 @@ namespace NT106_GROUP10
         // Phát sinh khi bấm vào một người bạn để mở trang cá nhân của họ.
         internal event Action<UserSearchResult> FriendProfileRequested;
 
+        // Phát sinh khi bấm nút "← Quay lại".
+        public event EventHandler BackRequested;
+
         public ProfileControl()
         {
             InitializeComponent();
@@ -44,16 +47,16 @@ namespace NT106_GROUP10
                     await RefreshOwnPostsAsync();
                     await RefreshFriendsAsync();
                 }
-                    
             };
 
             this.Resize += (s, e) =>
             {
                 CenterCard();
                 CenterCommentBox();
-            }; 
+            };
             CenterCard();
         }
+
         private void BindEvents()
         {
             EditProfile.Click -= EditProfile_Click;
@@ -61,7 +64,6 @@ namespace NT106_GROUP10
 
             ChangeAvatar.Click -= ChangeAvatar_Click;
             ChangeAvatar.Click += ChangeAvatar_Click;
-
         }
 
         // =========================
@@ -75,43 +77,50 @@ namespace NT106_GROUP10
             Card.BackColor = Color.White;
             SetRounded(Card, 24);
 
-            Avatar.Location = new Point(56, 32);
+            // Căn thẳng "Trang cá nhân" với Avatar bên dưới (x = 40)
+            lblHeader.AutoSize = true;
+            lblHeader.Location = new Point(40, 24);
+            lblHeader.Font = new Font("Segoe UI", 12.5F, FontStyle.Bold);
+            lblHeader.ForeColor = Color.FromArgb(15, 23, 42);
+
+            // Avatar tròn chuẩn 128x128 đặt bên dưới hàng tiêu đề
+            Avatar.Location = new Point(40, 78);
             Avatar.Size = new Size(128, 128);
             Avatar.SizeMode = PictureBoxSizeMode.Zoom;
-            Avatar.BackColor = Color.FromArgb(208, 208, 208);
+            Avatar.BackColor = Color.FromArgb(226, 232, 240);
             MakeAvatarCircle();
             Avatar.Resize += (s, e) => MakeAvatarCircle();
-            // căng hàng chữ tọa độ 212;
-            int infoLeft = 212;
 
+            // Cột chữ thông tin (AutoSize = true để không bị cắt chữ ở DPI 150%)
+            int infoLeft = 192;
 
-            lblAccountName.Location = new Point(infoLeft, 30);
-            lblAccountName.Height = 44;
-            lblAccountName.ForeColor = dark;
-            lblAccountName.Font = new Font("Segoe UI", 22F, FontStyle.Bold);
+            lblAccountName.AutoSize = true;
+            lblAccountName.Location = new Point(infoLeft, 76);
+            lblAccountName.ForeColor = Color.FromArgb(15, 23, 42);
+            lblAccountName.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
 
-            lblUserName.Location = new Point(infoLeft + 2, 76);
-            lblUserName.Height = 26;
-            lblUserName.ForeColor = muted;
-            lblUserName.Font = new Font("Segoe UI", 11.5F, FontStyle.Regular);
+            lblUserName.AutoSize = true;
+            lblUserName.Location = new Point(infoLeft + 2, 122);
+            lblUserName.ForeColor = Color.FromArgb(0, 149, 246);
+            lblUserName.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
 
-            lblPostsCount.Location = new Point(infoLeft + 2, 110);
             lblPostsCount.AutoSize = true;
+            lblPostsCount.Location = new Point(infoLeft + 2, 152);
             lblPostsCount.ForeColor = blue;
-            lblPostsCount.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblPostsCount.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
 
-            lblFriendsCount.Location = new Point(infoLeft + 115, 110);
             lblFriendsCount.AutoSize = true;
+            lblFriendsCount.Location = new Point(infoLeft + 110, 152);
             lblFriendsCount.ForeColor = dark;
-            lblFriendsCount.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblFriendsCount.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
 
             // Lấy bio, nếu bio trống thì ẩn
             lblBio = new Label
             {
                 Name = "lblBio",
                 AutoSize = false,
-                Location = new Point(infoLeft + 2, 140),
-                Size = new Size(580, 42),
+                Location = new Point(infoLeft + 2, 180),
+                Size = new Size(420, 38),
                 Font = new Font("Segoe UI", 10F, FontStyle.Regular),
                 ForeColor = Color.FromArgb(71, 85, 105),
                 BackColor = Color.White,
@@ -120,18 +129,19 @@ namespace NT106_GROUP10
             };
             Card.Controls.Add(lblBio);
 
+            // 2 nút rộng hơn để không bị cắt chữ ở DPI 150%
             ChangeAvatar.BackColor = blue;
             ChangeAvatar.ForeColor = Color.White;
             ChangeAvatar.FlatStyle = FlatStyle.Flat;
             ChangeAvatar.FlatAppearance.BorderSize = 0;
-            ChangeAvatar.Height = 38;
+            ChangeAvatar.Size = new Size(185, 42);
             SetRounded(ChangeAvatar, 12);
 
             EditProfile.BackColor = Color.FromArgb(235, 243, 255);
             EditProfile.ForeColor = blue;
             EditProfile.FlatStyle = FlatStyle.Flat;
             EditProfile.FlatAppearance.BorderSize = 0;
-            EditProfile.Height = 38;
+            EditProfile.Size = new Size(195, 42);
             SetRounded(EditProfile, 12);
 
             btnTabPost.FlatStyle = FlatStyle.Flat;
@@ -153,8 +163,13 @@ namespace NT106_GROUP10
 
             flpContent.Resize += (s, e) => CenterPostCards();
             flpFriends.Resize += (s, e) => ResizeFriendCards();
-            // căng chỉnh chiều cao các nút nếu có tiểu sử và không có tiểu sử
+
             UpdateHeaderLayout();
+        }
+
+        private void BtnBack_Click(object sender, EventArgs e)
+        {
+            BackRequested?.Invoke(this, EventArgs.Empty);
         }
 
         // =========================
@@ -210,7 +225,7 @@ namespace NT106_GROUP10
         {
             MakeCircle(Avatar);
         }
-        // căng chỉnh giao diện phù hợp với tài khoản có tiểu sử và tài khoản không có tiểu sử
+
         private void UpdateHeaderLayout()
         {
             if (Card == null || lblBio == null) return;
@@ -218,58 +233,52 @@ namespace NT106_GROUP10
             bool hasBio = !string.IsNullOrWhiteSpace(currentBio);
             lblBio.Visible = hasBio;
 
-            // Nếu có tiểu sử thì đẩy 2 nút xuống Y = 192, không có thì kéo lên Y = 172 cho gọn
-            int buttonsTop = hasBio ? 192 : 172;
-            ChangeAvatar.Top = buttonsTop;
-            EditProfile.Top = buttonsTop;
+            lblUserName.Top = lblAccountName.Bottom + 2;
+            lblPostsCount.Top = lblUserName.Bottom + 6;
+            lblFriendsCount.Top = lblPostsCount.Top;
+            lblFriendsCount.Left = lblPostsCount.Right + 20;
+            lblBio.Top = lblPostsCount.Bottom + 8;
 
-            int lineTop = buttonsTop + ChangeAvatar.Height + 18;
+            int lineTop = Math.Max(Avatar.Bottom, hasBio ? lblBio.Bottom : lblPostsCount.Bottom) + 18;
             linePhanCach.Top = lineTop;
 
             int tabTop = lineTop + 2;
             btnTabPost.Top = tabTop;
             btnTabFriends.Top = tabTop;
-
             pnlIndicator.Top = tabTop + btnTabPost.Height - 2;
 
-            // Kéo khung danh sách bài viết / bạn bè khớp với phần diện tích còn lại của Card
             int contentTop = pnlIndicator.Bottom + 8;
             int contentHeight = Math.Max(200, Card.Height - contentTop - 16);
 
             flpContent.Top = contentTop;
             flpContent.Height = contentHeight;
-
             flpFriends.Top = contentTop;
             flpFriends.Height = contentHeight;
         }
+
         private void CenterCard()
         {
             if (Card == null)
                 return;
 
-            // 1. Căng rộng Card (chừa viền 24px hai bên, 12px trên dưới)
             int marginX = 24;
             int marginY = 12;
             Card.Left = marginX;
             Card.Top = marginY;
             Card.Width = Math.Max(660, this.ClientSize.Width - marginX * 2);
             Card.Height = Math.Max(550, this.ClientSize.Height - marginY * 2);
-            // Co giãn chiều rộng tên, @username và tiểu sử theo độ rộng Card
-            int infoWidth = Math.Max(320, Card.Width - 212 - 40);
-            lblAccountName.Width = infoWidth;
-            lblUserName.Width = infoWidth;
+
+            int rightPad = 32;
+            EditProfile.Top = 82;
+            EditProfile.Left = Card.Width - rightPad - EditProfile.Width;
+
+            ChangeAvatar.Top = 82;
+            ChangeAvatar.Left = EditProfile.Left - 12 - ChangeAvatar.Width;
+
             if (lblBio != null)
-                lblBio.Width = infoWidth;
-            // 2. Tự động chia đều chiều rộng 2 nút (Đổi ảnh đại diện & Chỉnh sửa trang cá nhân)
-            int innerPad = 40;
-            int gap = 18;
-            int btnWidth = (Card.Width - innerPad * 2 - gap) / 2;
-            ChangeAvatar.Left = innerPad;
-            ChangeAvatar.Width = btnWidth;
-            EditProfile.Left = innerPad + btnWidth + gap;
-            EditProfile.Width = btnWidth;
-            // 3. Kéo dài đường phân cách & chia đôi đều 2 tab (Bài viết / Bạn bè)
-            int tabMargin = 22;
+                lblBio.Width = Math.Max(220, ChangeAvatar.Left - lblBio.Left - 20);
+
+            int tabMargin = 24;
             int fullTabWidth = Card.Width - tabMargin * 2;
             linePhanCach.Left = tabMargin;
             linePhanCach.Width = fullTabWidth;
@@ -281,16 +290,16 @@ namespace NT106_GROUP10
             btnTabFriends.Left = tabMargin + halfTabWidth;
             btnTabFriends.Width = halfTabWidth;
 
-            // Giữ thanh gạch chân xanh khớp với tab đang chọn
             pnlIndicator.Width = halfTabWidth;
             pnlIndicator.Left = flpFriends.Visible ? btnTabFriends.Left : btnTabPost.Left;
-            UpdateHeaderLayout();
 
+            UpdateHeaderLayout();
         }
+
         // =========================
         // BÀI VIẾT CỦA BẢN THÂN
         // =========================
-        // Căn giữa ngang các thẻ bài viết PostCardControl trong flpContent
+
         private void CenterPostCards()
         {
             if (flpContent == null || flpContent.IsDisposed) return;
@@ -310,7 +319,6 @@ namespace NT106_GROUP10
             }
         }
 
-        //Tải toàn bộ bài viết của chính mình vào flpContent bằng GetFeedAsync() có sẵn
         public async Task RefreshOwnPostsAsync()
         {
             if (string.IsNullOrWhiteSpace(currentUID) || _isLoadingPosts) return;
@@ -338,6 +346,7 @@ namespace NT106_GROUP10
                         .ToList();
 
                     lblPostsCount.Text = posts.Count + " bài viết";
+                    lblFriendsCount.Left = lblPostsCount.Right + 20;
 
                     if (posts.Count == 0)
                     {
@@ -357,15 +366,14 @@ namespace NT106_GROUP10
                     {
                         PostCardControl postCard = new PostCardControl();
 
-                        // Xóa bài viết khỏi giao diện và cập nhật lại số lượng bài viết
                         postCard.PostRemoved += removedCard =>
                         {
                             flpContent.Controls.Remove(removedCard);
                             removedCard.Dispose();
                             lblPostsCount.Text = flpContent.Controls.OfType<PostCardControl>().Count() + " bài viết";
+                            lblFriendsCount.Left = lblPostsCount.Right + 20;
                         };
 
-                        // Mở hộp bình luận khi bấm bình luận trên bài viết
                         postCard.CommentClicked += async (postItem, syncCardUi) =>
                         {
                             await OpenCommentBoxAsync(postItem, syncCardUi);
@@ -393,7 +401,6 @@ namespace NT106_GROUP10
             }
         }
 
-        // Khởi tạo và mở hộp bình luận
         private async Task OpenCommentBoxAsync(PostItem post, Action onPostSynced)
         {
             if (_commentBox == null)
@@ -407,15 +414,15 @@ namespace NT106_GROUP10
             await _commentBox.OpenAsync(post, onPostSynced);
         }
 
-        // [THÊM MỚI] Căn giữa hộp bình luận trên màn hình
         private void CenterCommentBox()
         {
             if (_commentBox == null) return;
 
             _commentBox.Location = new Point(
-                Math.Max(0, (this.ClientSize.Width - _commentBox.Width)/2),
-                Math.Max(0, (this.ClientSize.Height - _commentBox.Height)/2));
+                Math.Max(0, (this.ClientSize.Width - _commentBox.Width) / 2),
+                Math.Max(0, (this.ClientSize.Height - _commentBox.Height) / 2));
         }
+
         // =========================
         // DANH SÁCH BẠN BÈ
         // =========================
@@ -428,6 +435,7 @@ namespace NT106_GROUP10
                 if (IsDisposed) return;
 
                 lblFriendsCount.Text = friends.Count + " bạn bè";
+                lblFriendsCount.Left = lblPostsCount.Right + 20;
                 RenderFriendCards(friends);
             }
             catch (Exception ex)
@@ -510,7 +518,6 @@ namespace NT106_GROUP10
             MakeCircle(picAvatar);
             picAvatar.Resize += (s, e) => MakeCircle(picAvatar);
 
-            // Tải ảnh đại diện của bạn bè bất đồng bộ
             if (!string.IsNullOrWhiteSpace(friend.AvatarUrl))
             {
                 _ = LoadFriendAvatarAsync(picAvatar, friend.AvatarUrl);
@@ -546,7 +553,6 @@ namespace NT106_GROUP10
                 Cursor = Cursors.Hand
             };
 
-            // Bấm vào thẻ / avatar / tên để mở trang cá nhân bạn bè.
             EventHandler openProfile = (s, e) => FriendProfileRequested?.Invoke(friend);
             card.Click += openProfile;
             picAvatar.Click += openProfile;
@@ -666,7 +672,6 @@ namespace NT106_GROUP10
 
             SetLoggedInUser(username, email, uid, displayName, 0, 0, bio, gender);
 
-            // Tải ảnh đại diện của chính mình
             if (!string.IsNullOrWhiteSpace(UserSession.AvatarUrl))
             {
                 Image downloaded = await SupabaseAuthService.DownloadImageAsync(UserSession.AvatarUrl);
@@ -679,18 +684,17 @@ namespace NT106_GROUP10
                 }
             }
 
-            // Tải danh sách và số lượng bạn bè thật từ Supabase
             await RefreshOwnPostsAsync();
             await RefreshFriendsAsync();
         }
 
-        // Giữ khoảng cách cố định 24px giữa "X bài viết" và "Y bạn bè"
         private void UpdateCountsPosition(int postCount, int friendCount)
         {
             lblPostsCount.Text = postCount + " bài viết";
             lblFriendsCount.Text = friendCount + " bạn bè";
-            lblFriendsCount.Left = lblPostsCount.Right + 24;
+            lblFriendsCount.Left = lblPostsCount.Right + 20;
         }
+
         public void SetLoggedInUser(
             string username,
             string email,
@@ -701,21 +705,21 @@ namespace NT106_GROUP10
             string bio = null,
             string gender = null)
         {
-                    currentUsername = username ?? "";
-                    currentEmail = email ?? "";
-                    currentUID = uid ?? "";
-                    currentDisplayName = displayName ?? "";
-                    if (bio != null) currentBio = bio;
-                    if (!string.IsNullOrWhiteSpace(gender)) currentGender = gender;
+            currentUsername = username ?? "";
+            currentEmail = email ?? "";
+            currentUID = uid ?? "";
+            currentDisplayName = displayName ?? "";
+            if (bio != null) currentBio = bio;
+            if (!string.IsNullOrWhiteSpace(gender)) currentGender = gender;
 
-                    lblAccountName.Text = currentDisplayName;
-                    lblUserName.Text = "@" + currentUsername.TrimStart('@');
+            lblAccountName.Text = currentDisplayName;
+            lblUserName.Text = "@" + currentUsername.TrimStart('@');
 
-                    if (lblBio != null)
-                        lblBio.Text = currentBio.Trim();
+            if (lblBio != null)
+                lblBio.Text = currentBio.Trim();
 
-                    UpdateCountsPosition(postCount, friendCount);
-                    UpdateHeaderLayout();
+            UpdateCountsPosition(postCount, friendCount);
+            UpdateHeaderLayout();
         }
 
         public void SetProfileInfo(string username, string email, int postCount, int friendCount)
@@ -841,10 +845,12 @@ namespace NT106_GROUP10
 
             pnlIndicator.BringToFront();
         }
+
         private void btnPost_Click(object sender, EventArgs e)
         {
             ShowPostsTab();
         }
+
         private async void ShowFriendsTab()
         {
             flpContent.Visible = false;
@@ -876,14 +882,11 @@ namespace NT106_GROUP10
 
                 using (GraphicsPath path = new GraphicsPath())
                 {
-                    int r = 26;
-                    int d = r * 2;
-
+                    int d = 48;
                     path.AddArc(rect.X, rect.Y, d, d, 180, 90);
                     path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
                     path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
                     path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
-
                     path.CloseFigure();
                     e.Graphics.DrawPath(pen, path);
                 }

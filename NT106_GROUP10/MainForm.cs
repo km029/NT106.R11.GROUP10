@@ -103,6 +103,11 @@ namespace NT106_GROUP10
                 if (_profileControl == null)
                 {
                     _profileControl = new ProfileControl();
+                    _profileControl.BackRequested += (s, args) =>
+                    {
+                        SelectTab(Home);
+                        Home_Click(Home, EventArgs.Empty);
+                    };
                     _profileControl.FriendProfileRequested += ShowFriendProfile;
                 }
                 target = _profileControl;
@@ -327,6 +332,7 @@ namespace NT106_GROUP10
                         SelectTab(Profile);
                         Profile_Click(Profile, EventArgs.Empty);
                         return;
+
                     }
 
                     ShowFriendProfile(user);
