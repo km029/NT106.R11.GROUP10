@@ -1,13 +1,12 @@
 ﻿using System;
-using System.Collections.Generic; 
-using System.Net.Http;            
-using System.Text;                
-using System.Threading.Tasks;     
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 
 namespace NT106_GROUP10
 {
-    // Khuôn mẫu (Model) hứng dữ liệu từng người dùng từ Supabase trả về
     internal class UserSearchResult
     {
         [JsonProperty("id")]
@@ -32,59 +31,49 @@ namespace NT106_GROUP10
         public string FriendshipId { get; set; }
 
         [JsonProperty("friend_status")]
-        public string FriendStatus { get; set; } // Trạng thái quan hệ 2 user có kết bạn chưa, hay đang gửi
+        public string FriendStatus { get; set; }
     }
 
     internal static class SupabaseFriendService
     {
-            // Khởi tạo bộ gửi/nhận HTTP 
         private static readonly HttpClient Http = new HttpClient
         {
-                Timeout = TimeSpan.FromSeconds(15)
+            Timeout = TimeSpan.FromSeconds(15)
         };
 
-        // gửi từ khóa lên Supabase và trả về danh sách Kqua
         internal static async Task<List<UserSearchResult>> SearchUsersAsync(string keyword)
         {
-                // Kiểm tra an toàn: nếu từ khóa trống hoặc chưa đăng nhập thì trả về danh sách rỗng ngay
-                if (string.IsNullOrWhiteSpace(keyword) || string.IsNullOrEmpty(SupabaseAuthService.AccessToken))
-                    return new List<UserSearchResult>();
+            if (string.IsNullOrWhiteSpace(keyword) || string.IsNullOrEmpty(SupabaseAuthService.AccessToken))
+                return new List<UserSearchResult>();
 
-                string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/rpc/search_users";
+            string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/rpc/search_users";
 
-                string json = JsonConvert.SerializeObject(new
+            string json = JsonConvert.SerializeObject(new
+            {
+                p_keyword = keyword.Trim()
+            });
+
+            using (var request = new HttpRequestMessage(HttpMethod.Post, url))
+            {
+                request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
+                request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
+                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                using (HttpResponseMessage response = await Http.SendAsync(request))
                 {
-                    p_keyword = keyword.Trim()
-                });
-
-                // Khởi tạo gói tin yêu cầu HTTP POST
-                using (var request = new HttpRequestMessage(HttpMethod.Post, url))
-                {
-                    // Gắn Token định danh của người dùng đang đăng nhập vào header
-                    request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
-                    request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
-
-                    request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-
-                    // Gửi gói tin đi và chờ phản hồi từ server 
-                    using (HttpResponseMessage response = await Http.SendAsync(request))
+                    if (!response.IsSuccessStatusCode)
                     {
-                        if (!response.IsSuccessStatusCode)
-                        {
-                            string err = await response.Content.ReadAsStringAsync();
-                            throw new Exception("Lỗi tìm kiếm (HTTP " + (int)response.StatusCode + "): " + err);
-                        }
-
-                        string body = await response.Content.ReadAsStringAsync();
-
-                        var results = JsonConvert.DeserializeObject<List<UserSearchResult>>(body);
-
-                        // Nếu results bị null thì trả về danh sách rỗng 
-                        return results ?? new List<UserSearchResult>();
+                        string err = await response.Content.ReadAsStringAsync();
+                        throw new Exception("Lỗi tìm kiếm (HTTP " + (int)response.StatusCode + "): " + err);
                     }
+
+                    string body = await response.Content.ReadAsStringAsync();
+                    var results = JsonConvert.DeserializeObject<List<UserSearchResult>>(body);
+                    return results ?? new List<UserSearchResult>();
                 }
+            }
         }
-        // Tự động trích xuất User ID (claim "sub") từ AccessToken đang đăng nhập
+
         private static string GetCurrentUserIdFromToken()
         {
             string token = SupabaseAuthService.AccessToken;
@@ -111,7 +100,50 @@ namespace NT106_GROUP10
             throw new Exception("Không xác định được ID người dùng hiện tại.");
         }
 
-        // Gửi lời mời kết bạn (INSERT vào bảng friendships)
+        internal static async Task<(string FriendshipId, string FriendStatus)> GetFriendStatusAsync(string targetUserId)
+        {
+            if (string.IsNullOrWhiteSpace(targetUserId) || string.IsNullOrEmpty(SupabaseAuthService.AccessToken))
+                return (null, "none");
+
+            string currentUserId = GetCurrentUserIdFromToken();
+            string filter =
+                $"or=(and(requester_id.eq.{currentUserId},addressee_id.eq.{targetUserId}),and(requester_id.eq.{targetUserId},addressee_id.eq.{currentUserId}))";
+            string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/friendships?select=id,requester_id,addressee_id,status&" + filter + "&limit=1";
+
+            using (var request = new HttpRequestMessage(HttpMethod.Get, url))
+            {
+                request.Headers.Add("apikey", SupabaseConfig.PublishableKey);
+                request.Headers.Add("Authorization", "Bearer " + SupabaseAuthService.AccessToken);
+
+                using (HttpResponseMessage response = await Http.SendAsync(request))
+                {
+                    if (!response.IsSuccessStatusCode)
+                        return (null, "none");
+
+                    string body = await response.Content.ReadAsStringAsync();
+                    var rows = JsonConvert.DeserializeObject<List<Dictionary<string, object>>>(body);
+                    if (rows == null || rows.Count == 0)
+                        return (null, "none");
+
+                    var row = rows[0];
+                    string id = row.ContainsKey("id") ? row["id"]?.ToString() : null;
+                    string requesterId = row.ContainsKey("requester_id") ? row["requester_id"]?.ToString() : "";
+                    string status = (row.ContainsKey("status") ? row["status"]?.ToString() : "")?.ToLowerInvariant();
+
+                    if (status == "accepted")
+                        return (id, "accepted");
+
+                    if (status == "pending")
+                    {
+                        bool sentByMe = string.Equals(requesterId, currentUserId, StringComparison.OrdinalIgnoreCase);
+                        return (id, sentByMe ? "pending_sent" : "pending_received");
+                    }
+
+                    return (id, "none");
+                }
+            }
+        }
+
         internal static async Task<string> SendFriendRequestAsync(string targetUserId)
         {
             string currentUserId = GetCurrentUserIdFromToken();
@@ -146,14 +178,13 @@ namespace NT106_GROUP10
             }
         }
 
-        // Chấp nhận lời mời kết bạn (UPDATE status = 'accepted')
         internal static async Task AcceptFriendRequestAsync(string friendshipId, string senderUserId)
         {
             string currentUserId = GetCurrentUserIdFromToken();
 
             string filter = !string.IsNullOrEmpty(friendshipId)
-     ? "id=eq." + friendshipId
-     : "requester_id=eq." + senderUserId + "&addressee_id=eq." + currentUserId + "&status=eq.pending";
+                ? "id=eq." + friendshipId
+                : "requester_id=eq." + senderUserId + "&addressee_id=eq." + currentUserId + "&status=eq.pending";
 
             string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/friendships?" + filter;
             string json = JsonConvert.SerializeObject(new { status = "accepted" });
@@ -175,14 +206,13 @@ namespace NT106_GROUP10
             }
         }
 
-        // Hủy lời mời kết bạn đã gửi (DELETE dòng pending trong friendships)
         internal static async Task CancelFriendRequestAsync(string friendshipId, string targetUserId)
         {
             string currentUserId = GetCurrentUserIdFromToken();
 
             string filter = !string.IsNullOrEmpty(friendshipId)
-    ? "id=eq." + friendshipId
-    : "requester_id=eq." + currentUserId + "&addressee_id=eq." + targetUserId + "&status=eq.pending";
+                ? "id=eq." + friendshipId
+                : "requester_id=eq." + currentUserId + "&addressee_id=eq." + targetUserId + "&status=eq.pending";
 
             string url = SupabaseConfig.ProjectUrl.TrimEnd('/') + "/rest/v1/friendships?" + filter;
 
@@ -201,7 +231,7 @@ namespace NT106_GROUP10
                 }
             }
         }
-        // Lấy danh sách bạn bè đã chấp nhận (status = 'accepted')
+
         internal static async Task<List<UserSearchResult>> GetFriendsAsync()
         {
             if (string.IsNullOrEmpty(SupabaseAuthService.AccessToken))
@@ -230,7 +260,6 @@ namespace NT106_GROUP10
             }
         }
 
-        // Hủy kết bạn (DELETE dòng accepted trong bảng friendships)
         internal static async Task UnfriendAsync(string friendshipId, string friendUserId)
         {
             string currentUserId = GetCurrentUserIdFromToken();
@@ -257,7 +286,4 @@ namespace NT106_GROUP10
             }
         }
     }
-
-
 }
-
