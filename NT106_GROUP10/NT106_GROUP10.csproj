@@ -198,6 +198,12 @@
     <Compile Include="CommentItemControl.Designer.cs">
       <DependentUpon>CommentItemControl.cs</DependentUpon>
     </Compile>
+    <Compile Include="ContactItemControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ContactItemControl.Designer.cs">
+      <DependentUpon>ContactItemControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="CreatePostBox.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -247,6 +253,12 @@
     </Compile>
     <Compile Include="MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="MessageBubbleControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="MessageBubbleControl.Designer.cs">
+      <DependentUpon>MessageBubbleControl.cs</DependentUpon>
     </Compile>
     <Compile Include="MessengerControl.cs">
       <SubType>UserControl</SubType>
@@ -305,9 +317,11 @@
       <DependentUpon>StoryViewerControl.cs</DependentUpon>
     </Compile>
     <Compile Include="SupabaseAuthService.cs" />
+    <Compile Include="SupabaseChatService.cs" />
     <Compile Include="SupabaseConfig.cs" />
     <Compile Include="SupabaseFriendService.cs" />
     <Compile Include="SupabaseHomeService.cs" />
+    <Compile Include="TcpChatClient.cs" />
     <Compile Include="UiHelper.cs" />
     <Compile Include="UserItemCard.cs">
       <SubType>UserControl</SubType>
@@ -324,6 +338,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="CommentItemControl.resx">
       <DependentUpon>CommentItemControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ContactItemControl.resx">
+      <DependentUpon>ContactItemControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="CreatePostBox.resx">
       <DependentUpon>CreatePostBox.cs</DependentUpon>
@@ -348,6 +365,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MessageBubbleControl.resx">
+      <DependentUpon>MessageBubbleControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="MessengerControl.resx">
       <DependentUpon>MessengerControl.cs</DependentUpon>

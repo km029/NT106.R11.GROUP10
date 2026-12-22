@@ -142,3 +142,69 @@ GRANT EXECUTE ON FUNCTION public.search_users(text) TO authenticated;
 
 -- Yêu cầu PostgREST làm mới bộ nhớ đệm Schema để nhận diện ngay hàm RPC mới tạo mà không bị lỗi 404
 NOTIFY pgrst, 'reload schema';
+
+----------------------------------------------------------------------------------------------------------------
+-- TẠO BẢNG MESSAGES LƯU TIN NHẮN 
+CREATE TABLE IF NOT EXISTS public.messages (
+    -- Khóa chính tự động sinh chuỗi UUID ngẫu nhiên cho mỗi tin nhắn
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    -- ID người gửi và người nhận (liên kết tới bảng profiles giống friendships)
+    sender_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    receiver_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+
+    -- Nội dung tin nhắn chữ
+    content text NOT NULL,
+
+    -- Trạng thái đã xem (false: "Đã gửi", true: "Đã xem")
+    is_seen boolean NOT NULL DEFAULT false,
+
+    -- Thời điểm gửi tin nhắn
+    created_at timestamptz NOT NULL DEFAULT now(),
+
+    -- Ràng buộc logic: cấm tự gửi tin nhắn cho chính mình
+    CONSTRAINT messages_no_self CHECK (sender_id <> receiver_id)
+);
+
+-- Index tối ưu tốc độ tải lịch sử chat giữa 2 người và lọc tin chưa xem
+CREATE INDEX IF NOT EXISTS idx_messages_pair_time
+ON public.messages (sender_id, receiver_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_messages_receiver_unseen
+ON public.messages (receiver_id, sender_id)
+WHERE is_seen = false;
+
+-- BẬT BẢO MẬT ROW LEVEL SECURITY (RLS) & PHÂN QUYỀN
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+
+-- Quyền XEM (SELECT): chỉ đọc được tin nhắn mình gửi hoặc mình nhận
+DROP POLICY IF EXISTS "Users can read their own messages" ON public.messages;
+CREATE POLICY "Users can read their own messages"
+ON public.messages FOR SELECT
+TO authenticated
+USING (auth.uid() = sender_id OR auth.uid() = receiver_id);
+
+-- Quyền GỬI (INSERT): chỉ được gửi dưới danh nghĩa chính mình
+DROP POLICY IF EXISTS "Users can send messages" ON public.messages;
+CREATE POLICY "Users can send messages"
+ON public.messages FOR INSERT
+TO authenticated
+WITH CHECK (auth.uid() = sender_id);
+
+-- Quyền SỬA (UPDATE): chỉ người nhận mới được đánh dấu đã xem (is_seen = true)
+DROP POLICY IF EXISTS "Receivers can mark messages as seen" ON public.messages;
+CREATE POLICY "Receivers can mark messages as seen"
+ON public.messages FOR UPDATE
+TO authenticated
+USING (auth.uid() = receiver_id)
+WITH CHECK (auth.uid() = receiver_id);
+
+-- Quyền XÓA (DELETE - Thu hồi): chỉ người gửi mới được xóa hẳn tin nhắn của mình
+DROP POLICY IF EXISTS "Senders can delete their own messages" ON public.messages;
+CREATE POLICY "Senders can delete their own messages"
+ON public.messages FOR DELETE
+TO authenticated
+USING (auth.uid() = sender_id);
+
+-- Yêu cầu PostgREST làm mới bộ nhớ đệm Schema để nhận diện ngay bảng mới
+NOTIFY pgrst, 'reload schema';

@@ -1,9 +1,11 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.14.36518.9 d17.14
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12514.329 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NT106_GROUP10", "NT106_GROUP10.csproj", "{B571EB60-4421-498E-A44C-EA385A09E29A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NT106_GROUP10_Server", "..\NT106_GROUP10_Server\NT106_GROUP10_Server.csproj", "{BF06B53A-301D-44F6-8B0F-1B94F4B4AE57}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,6 +17,10 @@ Global
 		{B571EB60-4421-498E-A44C-EA385A09E29A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B571EB60-4421-498E-A44C-EA385A09E29A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B571EB60-4421-498E-A44C-EA385A09E29A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BF06B53A-301D-44F6-8B0F-1B94F4B4AE57}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BF06B53A-301D-44F6-8B0F-1B94F4B4AE57}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BF06B53A-301D-44F6-8B0F-1B94F4B4AE57}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BF06B53A-301D-44F6-8B0F-1B94F4B4AE57}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

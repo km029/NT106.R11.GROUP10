@@ -77,10 +77,7 @@ namespace NT106_GROUP10
 
             Avatar.Location = new Point(56, 32);
             Avatar.Size = new Size(128, 128);
-            Avatar.SizeMode = PictureBoxSizeMode.Zoom;
-            Avatar.BackColor = Color.FromArgb(208, 208, 208);
-            MakeAvatarCircle();
-            Avatar.Resize += (s, e) => MakeAvatarCircle();
+            UiHelper.StyleCircularAvatar(Avatar);
             // căng hàng chữ tọa độ 212;
             int infoLeft = 212;
 
@@ -189,27 +186,6 @@ namespace NT106_GROUP10
             control.Resize += (s, e) => ApplyRoundedRegion(control, radius);
         }
 
-        private void MakeCircle(Control control)
-        {
-            if (control.Width <= 0 || control.Height <= 0)
-                return;
-
-            using (GraphicsPath path = new GraphicsPath())
-            {
-                path.AddEllipse(0, 0, control.Width, control.Height);
-
-                Region oldRegion = control.Region;
-                control.Region = new Region(path);
-
-                if (oldRegion != null)
-                    oldRegion.Dispose();
-            }
-        }
-
-        private void MakeAvatarCircle()
-        {
-            MakeCircle(Avatar);
-        }
         // căng chỉnh giao diện phù hợp với tài khoản có tiểu sử và tài khoản không có tiểu sử
         private void UpdateHeaderLayout()
         {
@@ -503,12 +479,9 @@ namespace NT106_GROUP10
             PictureBox picAvatar = new PictureBox
             {
                 Size = new Size(52, 52),
-                Location = new Point(16, 16),
-                SizeMode = PictureBoxSizeMode.Zoom,
-                BackColor = Color.FromArgb(226, 232, 240)
+                Location = new Point(16, 16)
             };
-            MakeCircle(picAvatar);
-            picAvatar.Resize += (s, e) => MakeCircle(picAvatar);
+            UiHelper.StyleCircularAvatar(picAvatar);
 
             // Tải ảnh đại diện của bạn bè bất đồng bộ
             if (!string.IsNullOrWhiteSpace(friend.AvatarUrl))
@@ -617,7 +590,7 @@ namespace NT106_GROUP10
                     Image old = pic.Image;
                     pic.Image = (Image)img.Clone();
                     old?.Dispose();
-                    MakeCircle(pic);
+                    pic.Invalidate();
                 }
                 img.Dispose();
             }
@@ -732,7 +705,7 @@ namespace NT106_GROUP10
             if (oldImage != null)
                 oldImage.Dispose();
 
-            MakeAvatarCircle();
+            Avatar.Invalidate();
         }
 
         private async void ChangeAvatar_Click(object sender, EventArgs e)

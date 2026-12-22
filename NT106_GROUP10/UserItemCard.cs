@@ -28,7 +28,9 @@ namespace NT106_GROUP10
             // Bo tròn khung thẻ, nút bấm và cắt tròn avatar
             this.Resize += (s, e) => ApplyRoundedCorners(this, 12);
             ApplyRoundedCorners(this, 12);
-            MakeAvatarCircle(picAvatar);
+            int size = Math.Min(picAvatar.Width, picAvatar.Height);
+            picAvatar.Size = new Size(size, size);
+            UiHelper.StyleCircularAvatar(picAvatar);
 
             // Bấm vào thẻ để xem trang cá nhân người đó.
             EventHandler openProfile = (s, e) =>
@@ -171,19 +173,7 @@ namespace NT106_GROUP10
             }
         }
 
-        private void MakeAvatarCircle(PictureBox pic)
-        {
-            if (pic == null || pic.Width <= 0 || pic.Height <= 0) return;
-
-            using (GraphicsPath path = new GraphicsPath())
-            {
-                path.AddEllipse(0, 0, pic.Width, pic.Height);
-                Region oldRegion = pic.Region;
-                pic.Region = new Region(path);
-                if (oldRegion != null) oldRegion.Dispose();
-            }
-        }
-
+        
         private void ApplyRoundedCorners(Control ctrl, int radius)
         {
             if (ctrl == null || ctrl.Width <= 0 || ctrl.Height <= 0) return;
@@ -200,9 +190,15 @@ namespace NT106_GROUP10
             {
                 byte[] bytes = await ImageHttp.GetByteArrayAsync(url);
                 using (MemoryStream ms = new MemoryStream(bytes))
+                using (Image temp = Image.FromStream(ms))
                 {
                     if (!picAvatar.IsDisposed)
-                        picAvatar.Image = Image.FromStream(ms);
+                    {
+                        Image old = picAvatar.Image;
+                        picAvatar.Image = new Bitmap(temp);
+                        old?.Dispose();
+                        picAvatar.Invalidate();
+                    }
                 }
             }
             catch { }

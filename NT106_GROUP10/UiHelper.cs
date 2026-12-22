@@ -93,7 +93,7 @@ namespace NT106_GROUP10
                 }
             };
         }
-
+        // Sửa lấy ảnh đại diện, cắt tròn khúc giữa để ảnh không bị trắng 2 bên nếu quá hẹp, và không bị kéo bẹt ngang
         public static void StyleCircularAvatar(PictureBox pic, bool hasStoryRing = false, bool showOnlineDot = false, string ringHex = "#E4E6EB")
         {
             if (pic == null) return;
@@ -118,11 +118,18 @@ namespace NT106_GROUP10
 
                 if (pic.Image != null && imgRect.Width > 2 && imgRect.Height > 2)
                 {
+                    int side = Math.Min(pic.Image.Width, pic.Image.Height);
+                    Rectangle srcRect = new Rectangle(
+                        (pic.Image.Width - side) / 2,
+                        (pic.Image.Height - side) / 2,
+                        side,
+                        side);
+
                     using (var clipPath = new GraphicsPath())
                     {
                         clipPath.AddEllipse(imgRect);
                         e.Graphics.SetClip(clipPath);
-                        e.Graphics.DrawImage(pic.Image, imgRect);
+                        e.Graphics.DrawImage(pic.Image, imgRect, srcRect, GraphicsUnit.Pixel);
                         e.Graphics.ResetClip();
                     }
                 }

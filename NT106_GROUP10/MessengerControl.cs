@@ -2,13 +2,17 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-
+using System.Threading.Tasks;
 namespace NT106_GROUP10
 {
     public partial class MessengerControl : UserControl
     {
         private ChatBoxControl _activeChatBox;
         private bool _isSearching = false; // Cờ kiểm soát trạng thái tìm kiếm tránh trigger lặp
+        private readonly System.Collections.Generic.Dictionary<string, ChatBoxControl> _chatBoxes
+    = new System.Collections.Generic.Dictionary<string, ChatBoxControl>();
+        // Timer chống spawn khi tìm kiếm
+        private Timer _searchDelayTimer;
 
         public MessengerControl()
         {
@@ -77,8 +81,8 @@ namespace NT106_GROUP10
 
                 btnBack.Visible = true;
                 btnBack.BringToFront();
-                pnlSearchBox.Location = new Point(46, pnlSearchBox.Top);
-                pnlSearchBox.Width = 238;
+                pnlSearchBox.Location = new Point(58, pnlSearchBox.Top);
+                pnlSearchBox.Width = 272;
                 txtSearch.Focus();
             };
 
@@ -87,9 +91,17 @@ namespace NT106_GROUP10
             txtSearch.Click += (s, e) => activateSearch();
             pnlSearchBox.Click += (s, e) => activateSearch();
 
+            // Khởi tạo Timer 500ms giống SearchControl
+            _searchDelayTimer = new Timer { Interval = 500 };
+            _searchDelayTimer.Tick += (s, e) =>
+            {
+                _searchDelayTimer.Stop();
+                FilterContacts(txtSearch.Text.Trim());
+            };
             // Xử lý nút quay lại
             btnBack.Click += (s, e) =>
             {
+                _searchDelayTimer.Stop(); //Hủy bộ đếm nếu người dùng bấm Back lúc đang chờ lọc
                 // Chuyển Focus sang nhãn tiêu đề TRƯỚC để tránh WinForms tự focus ngược lại txtSearch
                 lblDisplayname.Focus();
 
@@ -98,18 +110,28 @@ namespace NT106_GROUP10
                 txtSearch.ForeColor = Color.Gray;
                 txtSearch.SelectionLength = 0; // Hủy bôi đen chữ
 
-                pnlSearchBox.Location = new Point(16, pnlSearchBox.Top);
-                pnlSearchBox.Width = 268;
+                pnlSearchBox.Location = new Point(20, pnlSearchBox.Top);
+                pnlSearchBox.Width = 310;
 
                 FilterContacts("");
                 _isSearching = false;
             };
 
-            // Sự kiện thay đổi nội dung tìm kiếm
+            // Đặt lại Timer 500ms mỗi khi gõ phím giống TxtSearch_TextChanged bên SearchControl
             txtSearch.TextChanged += (s, e) =>
             {
-                if (txtSearch.Text == "Search") return;
-                FilterContacts(txtSearch.Text.Trim());
+                if (!_isSearching || txtSearch.Text == "Search")
+                    return;
+
+                _searchDelayTimer.Stop();
+
+                if (string.IsNullOrWhiteSpace(txtSearch.Text))
+                {
+                    FilterContacts(""); // Xóa trắng ô tìm thì hiện lại toàn bộ bạn bè ngay
+                    return;
+                }
+
+                _searchDelayTimer.Start();
             };
 
             // Căn giữa cụm màn hình chờ mặc định
@@ -190,5 +212,96 @@ namespace NT106_GROUP10
             }
             catch { }
         }
+        //tự động lấy danh sách bạn bè khi load
+        private async void MessengerControl_Load(object sender, EventArgs e)
+        {
+            try
+            {
+                // MỚI: Kết nối TCP Server nếu chưa kết nối (dùng IP VPS khi deploy, hiện tại test máy local là 127.0.0.1)
+                if (!TcpChatClient.IsConnected && !string.IsNullOrWhiteSpace(SupabaseAuthService.CurrentUserId))
+                {
+                    await TcpChatClient.ConnectAsync(SupabaseAuthService.CurrentUserId, "127.0.0.1", 8888);
+                }
+
+                var friends = await SupabaseFriendService.GetFriendsAsync();
+                await LoadFriendsAsync(friends);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không thể tải danh sách bạn bè: " + ex.Message,
+                    "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        // Lấy danh sách liên hệ bạn bè
+        
+        internal async System.Threading.Tasks.Task LoadFriendsAsync(
+            System.Collections.Generic.List<UserSearchResult> friends)
+        {
+            flpLienHe.SuspendLayout();
+            flpLienHe.Controls.Clear();
+
+            try
+            {
+                foreach (var friend in friends)
+                {
+                    var item = new ContactItemControl();
+          
+                    item.Margin = new Padding(16, 2, 16, 2);
+
+                    // Gán Tag để hàm FilterContacts tìm theo cả tên hiển thị và username 
+                    item.Tag = $"{friend.DisplayName} @{friend.Username}";
+
+                    // hiệu ứng chọn thẻ đang mở
+                    item.ItemClicked += async (clickedFriend) =>
+                    {
+                        // Bỏ chọn tất cả các thẻ khác trước khi tô màu thẻ hiện tại
+                        foreach (Control c in flpLienHe.Controls)
+                            if (c is ContactItemControl contact) contact.SetSelected(false);
+
+                        item.SetSelected(true);
+                        await OpenChatWithFriendAsync(clickedFriend, item); 
+                    };
+
+                    flpLienHe.Controls.Add(item);
+
+                    // Truyền thêm dòng tin nhắn tạm bên dưới tên
+                    await item.BindAsync(friend, "Nhấn để nhắn tin");
+                }
+            }
+            finally
+            {
+                flpLienHe.ResumeLayout();
+            }
+        }
+
+        private async Task OpenChatWithFriendAsync(UserSearchResult friend, ContactItemControl item)
+        {
+            if (!_chatBoxes.TryGetValue(friend.Id, out ChatBoxControl chatBox))
+            {
+                chatBox = new ChatBoxControl();
+                bool isOnline = string.Equals(friend.Status, "online", StringComparison.OrdinalIgnoreCase);
+                string displayName = string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.Username : friend.DisplayName;
+
+                // Truyền tên, trạng thái và avatar sang ChatBoxControl
+                chatBox.SetReceiverInfo(
+                    displayName,
+                    friend.Username,
+                    isOnline ? "● Đang hoạt động" : "● Ngoại tuyến",
+                    isOnline,
+                    item.AvatarImage
+                );
+
+                _chatBoxes[friend.Id] = chatBox;
+            }
+
+            ShowChatBox(chatBox);
+
+            // Tải 50 tin gần nhất từ Supabase và đánh dấu Đã xem qua TCP
+            await chatBox.OpenConversationAsync(friend.Id);
+        }
+
+
+
+
     }
 }
