@@ -18,6 +18,7 @@ namespace NT106_GROUP10
         private SearchControl _search;
         private HomeControl _homeControl;
         private ReelsControl _reelsControl;
+        private LikedReelsControl _likedReelsControl;
         private MessengerControl _messengerControl;
         private FriendProfileControl _friendProfileControl;
         private UserControl _pageBeforeFriendProfile;
@@ -49,6 +50,7 @@ namespace NT106_GROUP10
             // Mặc định chọn sẵn Trang chủ khi mở app
             SelectTab(Home);
             Home_Click(Home, EventArgs.Empty);
+
         }
 
         // Hàm dùng chung để nhúng và chuyển đổi các trang vào panel bên phải
@@ -101,6 +103,11 @@ namespace NT106_GROUP10
                 if (_profileControl == null)
                 {
                     _profileControl = new ProfileControl();
+                    _profileControl.BackRequested += (s, args) =>
+                    {
+                        SelectTab(Home);
+                        Home_Click(Home, EventArgs.Empty);
+                    };
                     _profileControl.FriendProfileRequested += ShowFriendProfile;
                 }
                 target = _profileControl;
@@ -144,6 +151,13 @@ namespace NT106_GROUP10
             // Tô xanh (0, 149, 246) + in đậm chữ + đổi icon đặc (fill) cho tab đang chọn
             BamNut.ForeColor = activeBlue;
             BamNut.Font = new Font(BamNut.Font, FontStyle.Bold);
+
+            // Rời khỏi tab Reels thì tạm dừng video để không tiếp tục phát âm thanh
+            if (BamNut != Reels)
+            {
+                _reelsControl?.PausePlayback();
+                _likedReelsControl?.StopPlayback();
+            }
 
             if (BamNut == Home)
                 BamNut.Image = ColorizeIcon(Properties.Resources.ic_home_fill_36, activeBlue);
@@ -193,6 +207,7 @@ namespace NT106_GROUP10
             _messengerControl?.Dispose();
             _homeControl?.Dispose();
             _reelsControl?.Dispose();
+            _likedReelsControl?.Dispose();
             _search?.Dispose();
             _profileControl?.Dispose();
 
@@ -301,15 +316,77 @@ namespace NT106_GROUP10
             ShowPage(_messengerControl);
         }
 
-        private void Reels_Click(object sender, EventArgs e)
+        private async void Reels_Click(object sender, EventArgs e)
         {
             if (_reelsControl == null)
             {
                 _reelsControl = new ReelsControl();
+                _reelsControl.OpenLikedRequested += (s, args) => ShowLikedReels();
+                _reelsControl.OpenProfileRequested += (s, user) =>
+                {
+                    if (user == null) return;
+
+                    string myId = SupabaseAuthService.CurrentUserId ?? UserSession.UserId;
+                    if (string.Equals(user.Id, myId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        SelectTab(Profile);
+                        Profile_Click(Profile, EventArgs.Empty);
+                        return;
+
+                    }
+
+                    ShowFriendProfile(user);
+                };
             }
             ShowPage(_reelsControl);
+            await _reelsControl.RefreshAsync();
         }
 
-        
+        // Mở trang "Video đã tim" từ nút trên trang Reels
+        // Mở trang "Video đã tim" từ nút trên trang Reels
+        private async void ShowLikedReels()
+        {
+            _reelsControl?.PausePlayback();
+
+            if (_likedReelsControl == null)
+            {
+                _likedReelsControl = new LikedReelsControl();
+                _likedReelsControl.LikeChanged += (s, item) => _reelsControl?.SyncLikeState(item);
+                _likedReelsControl.BackRequested += (s, e) =>
+                {
+                    ShowPage(_reelsControl);
+                    _reelsControl?.ResumePlayback();
+                };
+            }
+
+            ShowPage(_likedReelsControl);
+            await _likedReelsControl.RefreshAsync();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (_currentPage == _reelsControl && _reelsControl != null && _reelsControl.Visible)
+            {
+                if (keyData == Keys.Space)
+                {
+                    _reelsControl.TogglePlayPause();
+                    return true;
+                }
+                if (keyData == Keys.Up)
+                {
+                    _ = _reelsControl.NavigateAsync(-1);
+                    return true;
+                }
+                if (keyData == Keys.Down)
+                {
+                    _ = _reelsControl.NavigateAsync(1);
+                    return true;
+                }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
     }
 }
+
+
+   

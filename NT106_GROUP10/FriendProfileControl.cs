@@ -8,9 +8,6 @@ using System.Windows.Forms;
 
 namespace NT106_GROUP10
 {
-    // Trang cá nhân của một người bạn (hoặc một người dùng bất kỳ).
-    // Toàn bộ giao diện được thiết kế trong FriendProfileControl.Designer.cs,
-    // file này chỉ chứa phần xử lý dữ liệu và hành vi.
     public partial class FriendProfileControl : UserControl
     {
         private readonly Color blue = Color.FromArgb(48, 116, 235);
@@ -20,13 +17,8 @@ namespace NT106_GROUP10
         private UserSearchResult _user;
         private bool _loadingPosts;
 
-        // Phát sinh khi người dùng bấm nút "Quay lại".
         internal event EventHandler BackRequested;
-
-        // Phát sinh khi hủy kết bạn thành công để trang cá nhân cập nhật lại.
         internal event EventHandler FriendRemoved;
-
-        // Sự kiện phát sinh khi bấm nút "Nhắn tin"
         internal event Action<UserSearchResult> MessageRequested;
 
         public FriendProfileControl()
@@ -34,26 +26,21 @@ namespace NT106_GROUP10
             InitializeComponent();
             this.DoubleBuffered = true;
 
-            // Trang trí bo góc / avatar tròn (chỉ áp dụng lúc chạy).
             UiHelper.StyleCard(card, 24, "#E5EAF3");
             UiHelper.StyleCircularAvatar(picAvatar);
             SetRounded(btnBack, 10);
             SetRounded(btnAction, 12);
 
-            //Bo góc cho nút Nhắn tin
             if (btnMessage != null)
                 SetRounded(btnMessage, 12);
         }
-
-        // =========================
-        // SỰ KIỆN GIAO DIỆN
-        // =========================
 
         private void btnMessage_Click(object sender, EventArgs e)
         {
             if (_user == null) return;
             MessageRequested?.Invoke(_user);
         }
+
         private void btnBack_Click(object sender, EventArgs e)
         {
             BackRequested?.Invoke(this, EventArgs.Empty);
@@ -72,7 +59,6 @@ namespace NT106_GROUP10
 
         private void flpPosts_Resize(object sender, EventArgs e)
         {
-            // Chỉnh nhẹ: gọi CenterPostCards() để căn giữa bài viết nguyên bản.
             CenterPostCards();
         }
 
@@ -95,26 +81,66 @@ namespace NT106_GROUP10
             lblStats.Width = infoWidth;
             lblBio.Width = Math.Max(120, pnlHeader.Width - picAvatar.Right - 48);
 
-            // Căn thẳng 2 nút bên góc phải, cách nhau 12px
             btnAction.Left = Math.Max(0, pnlHeader.Width - btnAction.Width - 12);
             if (btnMessage != null)
                 btnMessage.Left = Math.Max(0, btnAction.Left - btnMessage.Width - 12);
         }
-
-        // =========================
-        // DỮ LIỆU
-        // =========================
 
         internal async Task LoadFriendAsync(UserSearchResult user)
         {
             _user = user;
             if (_user == null) return;
 
+            bool needCheckStatus = string.IsNullOrWhiteSpace(_user.FriendStatus);
             BindHeader();
 
+            if (needCheckStatus)
+            {
+                btnAction.Text = "Đang tải...";
+                btnAction.Enabled = false;
+                btnAction.BackColor = Color.FromArgb(240, 242, 245);
+                btnAction.ForeColor = muted;
+                if (btnMessage != null) btnMessage.Visible = false;
+            }
+
+            await RefreshFriendStatusAsync();
             await LoadAvatarAsync(_user.AvatarUrl);
             await LoadPostsAsync();
         }
+
+        private async Task RefreshFriendStatusAsync()
+        {
+            if (_user == null || IsDisposed) return;
+
+            string targetId = (_user.Id ?? "").Trim();
+            if (string.IsNullOrEmpty(targetId))
+            {
+                btnAction.Enabled = true;
+                UpdateActionButtons();
+                return;
+            }
+
+            try
+            {
+                var (friendshipId, friendStatus) = await SupabaseFriendService.GetFriendStatusAsync(targetId);
+                if (IsDisposed) return;
+
+                _user.FriendshipId = friendshipId;
+                _user.FriendStatus = friendStatus;
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (!IsDisposed)
+                {
+                    btnAction.Enabled = true;
+                    UpdateActionButtons();
+                }
+            }
+        }
+
 
         private void BindHeader()
         {
@@ -138,7 +164,6 @@ namespace NT106_GROUP10
             lblStatus.Text = isOnline ? "● Đang hoạt động" : "○ Ngoại tuyến";
             lblStatus.ForeColor = isOnline ? Color.FromArgb(22, 163, 74) : muted;
 
-            //Cập nhật đồng thời cả nút Nhắn tin và nút Trạng thái bạn bè
             UpdateActionButtons();
             UpdateStats(0);
         }
@@ -185,7 +210,6 @@ namespace NT106_GROUP10
                 flpPosts.SuspendLayout();
                 try
                 {
-                  
                     foreach (PostItem post in posts)
                     {
                         PostCardControl postCard = new PostCardControl();
@@ -234,7 +258,6 @@ namespace NT106_GROUP10
             }
         }
 
-
         private void SetPostsStatus(string text, Color color)
         {
             ClearPosts();
@@ -252,11 +275,6 @@ namespace NT106_GROUP10
             flpPosts.Controls.Add(lbl);
         }
 
-        
-
-    
-
-        //Căn giữa ngang các thẻ bài viết nguyên bản trong flpPosts (thay thế GetPostWidth & ResizePostCards)
         private void CenterPostCards()
         {
             if (flpPosts == null || flpPosts.IsDisposed) return;
@@ -282,10 +300,6 @@ namespace NT106_GROUP10
             lblPostsTitle.Text = "Bài viết (" + postCount + ")";
         }
 
-        // =========================
-        // NÚT KẾT BẠN / HỦY KẾT BẠN
-        // =========================
-
         private void UpdateActionButtons()
         {
             if (btnAction == null || _user == null) return;
@@ -293,7 +307,6 @@ namespace NT106_GROUP10
             string status = (_user.FriendStatus ?? "").ToLowerInvariant();
             bool isFriend = status == "accepted";
 
-            // Nút Nhắn tin: xanh nhạt chữ xanh đồng bộ với app (ẩn & vô hiệu hóa khi chưa là bạn bè)
             if (btnMessage != null)
             {
                 btnMessage.Text = "Nhắn tin";
@@ -307,7 +320,6 @@ namespace NT106_GROUP10
                 btnMessage.Visible = isFriend;
             }
 
-            // Nút Trạng thái bạn bè: dùng màu xanh app, đã gửi lời mời nhưng chưa chấp nhận thì màu xám
             btnAction.FlatStyle = FlatStyle.Flat;
             btnAction.UseVisualStyleBackColor = false;
             btnAction.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
@@ -408,10 +420,6 @@ namespace NT106_GROUP10
             }
         }
 
-        // =========================
-        // BO GÓC
-        // =========================
-
         private void SetRounded(Control control, int radius)
         {
             ApplyRoundedRegion(control, radius);
@@ -436,7 +444,5 @@ namespace NT106_GROUP10
                 old?.Dispose();
             }
         }
-
-        
     }
 }
