@@ -10,6 +10,7 @@ namespace NT106_GROUP10
     {
         private UserSearchResult _friend;
         private bool _isSelected = false;
+        private bool _isUnread = false;
 
         private readonly Color _normalColor = Color.White;
         private readonly Color _hoverColor = Color.FromArgb(243, 244, 246);
@@ -78,6 +79,18 @@ namespace NT106_GROUP10
             ApplyBackgroundColor(selected ? _selectedColor : _normalColor);
         }
 
+        /// Bật/tắt trạng thái in đậm và màu chữ đậm khi có tin nhắn chưa đọc
+        public void SetUnread(bool unread)
+        {
+            _isUnread = unread;
+            lblLastMessage.Font = new Font(
+                lblLastMessage.Font,
+                unread ? FontStyle.Bold : FontStyle.Regular
+            );
+            lblLastMessage.ForeColor = unread
+                ? Color.FromArgb(20, 20, 20)
+                : Color.Gray;
+        }
         public void SetLastMessage(string previewText, string timeAgo = null)
         {
             if (string.IsNullOrWhiteSpace(previewText))
@@ -127,7 +140,9 @@ namespace NT106_GROUP10
             Image avatar = await SupabaseHomeService.LoadImageFromUrlAsync(friend.AvatarUrl);
             if (avatar != null && !IsDisposed)
             {
+                Image oldAvatar = picAvatar.Image;
                 picAvatar.Image = MakeCircularImage(avatar, 48);
+                oldAvatar?.Dispose();
             }
         }
     }

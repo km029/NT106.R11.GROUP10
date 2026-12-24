@@ -208,3 +208,45 @@ USING (auth.uid() = sender_id);
 
 -- Yêu cầu PostgREST làm mới bộ nhớ đệm Schema để nhận diện ngay bảng mới
 NOTIFY pgrst, 'reload schema';
+
+------------------ Phục vụ cho phần nhắn tin ------------------
+-- Hàm RPC: get_latest_messages
+-- Mục đích: Trả về đúng 1 tin nhắn mới nhất của mỗi người đã từng
+--           nhắn tin với người dùng p_user_id, để sắp xếp thứ tự các liên hệ và hiện tin nhắn
+--           mới nhất dưới tên của liên hệ.
+CREATE FUNCTION public.get_latest_messages(p_user_id uuid)
+RETURNS SETOF public.messages
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public -- Cố định schema public để an toàn khi chạy với quyền SECURITY DEFINER
+AS $$
+    -- Nhóm theo từng "đối phương" (người còn lại trong cuộc chat)
+    SELECT DISTINCT ON (
+        CASE
+            WHEN m.sender_id = p_user_id THEN m.receiver_id
+            ELSE m.sender_id
+        END
+    )
+        m.* -- Lấy toàn bộ cột của bảng messages
+    FROM public.messages m
+    WHERE m.sender_id = p_user_id OR m.receiver_id = p_user_id
+    -- Giữ lại dòng có thời gian mới nhất cho từng đối phương
+    -- (ORDER BY bắt buộc bắt đầu bằng đúng biểu thức trong DISTINCT ON)
+    ORDER BY
+        CASE
+            WHEN m.sender_id = p_user_id THEN m.receiver_id
+            ELSE m.sender_id
+        END,
+        m.created_at DESC;
+$$;
+
+-- Cấp lại quyền gọi hàm cho người dùng đã đăng nhập (do DROP FUNCTION ở trên làm mất quyền cũ)
+GRANT EXECUTE ON FUNCTION public.get_latest_messages(uuid) TO authenticated;
+NOTIFY pgrst, 'reload schema';
+
+-- Cập nhật bảng để lưu file phương tiện 
+alter table public.messages
+  add column if not exists message_type text not null default 'text',
+  add column if not exists media_url text,
+  add column if not exists file_name text,
+  add column if not exists file_size bigint;

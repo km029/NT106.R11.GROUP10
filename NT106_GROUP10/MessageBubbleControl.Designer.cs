@@ -79,13 +79,13 @@
             this.cmsMessage.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.itemRecall});
             this.cmsMessage.Name = "cmsMessage";
-            this.cmsMessage.Size = new System.Drawing.Size(211, 56);
+            this.cmsMessage.Size = new System.Drawing.Size(128, 28);
             // 
             // itemRecall
             // 
             this.itemRecall.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(237)))), ((int)(((byte)(73)))), ((int)(((byte)(86)))));
             this.itemRecall.Name = "itemRecall";
-            this.itemRecall.Size = new System.Drawing.Size(210, 24);
+            this.itemRecall.Size = new System.Drawing.Size(127, 24);
             this.itemRecall.Text = "Thu hồi";
             this.itemRecall.Click += new System.EventHandler(this.itemRecall_Click);
             // 

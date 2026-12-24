@@ -27,6 +27,18 @@ namespace NT106_GROUP10
         private static extern IntPtr CreateRoundRectRgn(
         int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
         private readonly Color activeBlue = Color.FromArgb(0, 149, 246);
+        private bool _hasUnreadMessage = false;   // Đánh dấu có tin nhắn mới khi đang ở tab khác
+        private bool _isConnectingTcp = false;    // Chống gọi kết nối TCP chồng lên nhau
+        private Timer _tcpReconnectTimer;         // Tự kiểm tra và kết nối lại TCP mỗi 10 giây
+
+        // Cache chung danh sách bạn bè (chỉ lưu dữ liệu chữ, không lưu ảnh nên tốn rất ít RAM)
+        private List<UserSearchResult> _friendsCache;
+        private bool _hasFriendsCache = false;
+        private int _friendsCacheVersion = 0;      // Tăng mỗi khi cache thay đổi để Profile biết cần vẽ lại hay không
+        private int _profileRenderedVersion = -1;
+        private Task _initialPreloadTask;          // Giữ tác vụ tải nền ban đầu để không gọi trùng API
+        private bool _isRefreshingFriends = false; // Chống gọi làm mới cache bạn bè chồng lên nhau
+
         public MainForm()
         {
             InitializeComponent();
@@ -49,21 +61,220 @@ namespace NT106_GROUP10
             // Mặc định chọn sẵn Trang chủ khi mở app
             SelectTab(Home);
             Home_Click(Home, EventArgs.Empty);
+            // Lắng nghe gói tin toàn app để báo tin nhắn mới dù đang ở bất kỳ tab nào
+            TcpChatClient.OnPacketReceived += HandleGlobalPacket;
+
+            // Cứ 10 giây kiểm tra 1 lần: nếu mất kết nối TCP thì tự động thử lại
+            _tcpReconnectTimer = new Timer { Interval = 10000 };
+            _tcpReconnectTimer.Tick += async (s, e) =>
+            {
+                if (!DaDonDep && !this.IsDisposed && !TcpChatClient.IsConnected && !_isConnectingTcp)
+                    await ConnectTcpOnStartAsync();
+            };
+
+            // Sau khi MainForm và Trang chủ đã hiện lên: tạo sẵn MessengerControl ẩn, kết nối TCP nền và tải trước danh sách liên hệ
+            this.Shown += (s, e) =>
+            {
+                if (DaDonDep || this.IsDisposed) return;
+
+                EnsureMessengerControl();
+                _tcpReconnectTimer.Start();
+                _ = ConnectTcpOnStartAsync();
+                _initialPreloadTask = PreloadInitialDataAsync();
+            };
+        }
+
+        // Tạo sẵn đúng 1 instance MessengerControl (ẩn) để chuyển tab ngay và nhận tin TCP ngay cả khi đang ở Trang chủ
+        private void EnsureMessengerControl()
+        {
+            if (_messengerControl == null || _messengerControl.IsDisposed)
+            {
+                _messengerControl = new MessengerControl
+                {
+                    DisableAutoLoad = true, // Lần tải dữ liệu đầu do MainForm preload và truyền vào
+                    Dock = DockStyle.Fill,
+                    Visible = false
+                };
+                _messengerControl.FriendsCacheUpdated += UpdateFriendsCacheFromMessenger;
+                Content.Controls.Add(_messengerControl);
+                // Tạo Handle ngay từ đầu để OnIncomingChatPacket không bị bỏ qua khi chưa mở tab Tin nhắn
+                var _ = _messengerControl.Handle;
+            }
+        }
+
+        // Tạo sẵn ProfileControl với chế độ dùng chung cache bạn bè từ MainForm
+        private void EnsureProfileControl()
+        {
+            if (_profileControl == null || _profileControl.IsDisposed)
+            {
+                _profileControl = new ProfileControl(true);
+                _profileControl.FriendProfileRequested += ShowFriendProfile;
+                _profileControl.FriendsCacheUpdated += UpdateFriendsCacheFromProfile;
+                _profileControl.FriendsRefreshRequested += HandleProfileFriendsRefreshRequested;
+            }
+        }
+
+        // Tải trước song song danh sách bạn bè và tin nhắn mới nhất ngay ở nền khi vừa mở MainForm
+        private async Task PreloadInitialDataAsync(bool showError = false)
+        {
+            if (string.IsNullOrWhiteSpace(SupabaseAuthService.CurrentUserId))
+                return;
+
+            try
+            {
+                // Lưu phiên bản cache bạn bè tại thời điểm bắt đầu tải nền
+                int startVersion = _friendsCacheVersion;
+
+                var friendsTask = SupabaseFriendService.GetFriendsAsync();
+                var latestTask = SupabaseChatService.GetLatestMessagesMapAsync();
+                await Task.WhenAll(friendsTask, latestTask);
+
+                if (this.IsDisposed || DaDonDep) return;
+
+                // PHẢI kiểm tra TRƯỚC khi gán _friendsCache và tăng _friendsCacheVersion
+                // Nếu cache đã được cập nhật mới hơn trong lúc tải nền thì không ghi đè bằng dữ liệu cũ
+                if (_friendsCacheVersion != startVersion)
+                {
+                    // Riêng Messenger nếu chưa từng nạp lần đầu thì nạp bằng _friendsCache MỚI NHẤT
+                    if (_messengerControl != null && !_messengerControl.IsDisposed && !_messengerControl.HasLoadedInitialData)
+                    {
+                        await _messengerControl.ApplyInitialDataAsync(_friendsCache, latestTask.Result);
+                    }
+                    return;
+                }
+
+                _friendsCache = friendsTask.Result ?? new List<UserSearchResult>();
+                _hasFriendsCache = true;
+                _friendsCacheVersion++;
+
+                // Nếu người dùng đã kịp bấm Profile trước lúc tải nền xong thì cập nhật ngay, không chờ tải avatar bên Messenger
+                if (_profileControl != null && !_profileControl.IsDisposed && _profileRenderedVersion != _friendsCacheVersion)
+                {
+                    _profileControl.ApplyFriendsData(_friendsCache);
+                    _profileRenderedVersion = _friendsCacheVersion;
+                }
+
+                // Đổ dữ liệu đã tải sẵn vào MessengerControl
+                if (_messengerControl != null && !_messengerControl.IsDisposed)
+                {
+                    await _messengerControl.ApplyInitialDataAsync(_friendsCache, latestTask.Result);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (showError && !this.IsDisposed && !DaDonDep)
+                {
+                    MessageBox.Show("Không thể tải danh sách bạn bè: " + ex.Message,
+                        "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        // Làm mới lại cache bạn bè từ Supabase và đồng bộ sang cả Profile lẫn Messenger
+        private async Task RefreshFriendsCacheAsync()
+        {
+            if (_isRefreshingFriends || this.IsDisposed || DaDonDep)
+                return;
+
+            _isRefreshingFriends = true;
+            try
+            {
+                var friends = await SupabaseFriendService.GetFriendsAsync();
+                if (this.IsDisposed || DaDonDep) return;
+
+                _friendsCache = friends ?? new List<UserSearchResult>();
+                _hasFriendsCache = true;
+                _friendsCacheVersion++;
+
+                if (_profileControl != null && !_profileControl.IsDisposed)
+                {
+                    _profileControl.ApplyFriendsData(_friendsCache);
+                    _profileRenderedVersion = _friendsCacheVersion;
+                }
+
+                if (_messengerControl != null && !_messengerControl.IsDisposed && _messengerControl.HasLoadedInitialData)
+                {
+                    _messengerControl.ApplyFriendsUpdate(_friendsCache);
+                }
+            }
+            catch
+            {
+                // Bỏ qua lỗi mạng tạm thời, giữ lại cache hiện có
+            }
+            finally
+            {
+                _isRefreshingFriends = false;
+            }
+        }
+
+        private async void HandleProfileFriendsRefreshRequested()
+        {
+            if (_initialPreloadTask != null && !_initialPreloadTask.IsCompleted)
+                await _initialPreloadTask;
+
+            if (!_hasFriendsCache && !this.IsDisposed && !DaDonDep)
+                await RefreshFriendsCacheAsync();
+        }
+
+        private void UpdateFriendsCacheFromMessenger(List<UserSearchResult> friends)
+        {
+            if (this.IsDisposed || DaDonDep) return;
+
+            _friendsCache = friends != null ? new List<UserSearchResult>(friends) : new List<UserSearchResult>();
+            _hasFriendsCache = true;
+            _friendsCacheVersion++;
+
+            if (_profileControl != null && !_profileControl.IsDisposed)
+            {
+                _profileControl.ApplyFriendsData(_friendsCache);
+                _profileRenderedVersion = _friendsCacheVersion;
+            }
+        }
+
+        private void UpdateFriendsCacheFromProfile(List<UserSearchResult> friends)
+        {
+            if (this.IsDisposed || DaDonDep) return;
+
+            _friendsCache = friends != null ? new List<UserSearchResult>(friends) : new List<UserSearchResult>();
+            _hasFriendsCache = true;
+            _friendsCacheVersion++;
+            // ProfileControl vừa tự render xong nên đánh dấu cùng phiên bản để khỏi vẽ lặp khi quay lại tab Profile
+            _profileRenderedVersion = _friendsCacheVersion;
+
+            if (_messengerControl != null && !_messengerControl.IsDisposed && _messengerControl.HasLoadedInitialData)
+            {
+                _messengerControl.ApplyFriendsUpdate(_friendsCache);
+            }
         }
 
         // Hàm dùng chung để nhúng và chuyển đổi các trang vào panel bên phải
+        // Hàm dùng chung để nhúng và chuyển đổi giữa các trang (UserControl) trong panel Content
         private void ShowPage(UserControl page)
         {
+            // Tạm dừng việc tính toán/vẽ lại giao diện để tránh nhấp nháy khi thay đổi nhiều control cùng lúc
             Content.SuspendLayout();
-            // Nếu panel Content chưa chứa trang này thì thêm vào và cho giãn đầy khung
+
+            // Nếu panel Content chưa chứa trang này (lần đầu mở) thì mới thêm vào và cho giãn đầy khung
             if (!Content.Controls.Contains(page))
             {
                 page.Dock = DockStyle.Fill;
                 Content.Controls.Add(page);
             }
-            // Đưa trang được chọn lên lớp trên cùng để hiển thị
+
+            // Duyệt qua tất cả các control đang nằm trong panel Content
+            foreach (Control ctrl in Content.Controls)
+            {
+                // Bỏ qua đường kẻ ngăn cách (DuongKe) để nó luôn hiển thị ở mép trái
+                if (ctrl != DuongKe)
+                    // Chỉ hiện (Visible = true) đúng trang được chọn; các trang còn lại bị ẩn (Visible = false)
+                    ctrl.Visible = (ctrl == page);
+            }
+
+            // Đưa trang được chọn lên lớp trên cùng để đảm bảo hiển thị đúng
             page.BringToFront();
+            // Lưu lại trang đang xem hiện tại (dùng cho nút Quay lại từ FriendProfileControl)
             _currentPage = page;
+            // Tiếp tục cập nhật và vẽ lại giao diện
             Content.ResumeLayout();
         }
 
@@ -84,38 +295,46 @@ namespace NT106_GROUP10
             }
 
             _friendProfileControl = new FriendProfileControl();
-            _friendProfileControl.BackRequested += (s, e) => GoBackFromFriendProfile();
-            _friendProfileControl.FriendRemoved += (s, e) => GoBackFromFriendProfile();
+            _friendProfileControl.BackRequested += (s, e) => GoBackFromFriendProfile(false);
+            _friendProfileControl.FriendRemoved += (s, e) => GoBackFromFriendProfile(true);
 
             ShowPage(_friendProfileControl);
             _ = _friendProfileControl.LoadFriendAsync(friend);
         }
 
         // Quay lại trang trước khi mở trang cá nhân bạn bè.
-        private async void GoBackFromFriendProfile()
+        private async void GoBackFromFriendProfile(bool forceRefreshFriends = false)
         {
             UserControl target = _pageBeforeFriendProfile;
 
             if (target == null || target.IsDisposed)
             {
-                if (_profileControl == null)
-                {
-                    _profileControl = new ProfileControl();
-                    _profileControl.FriendProfileRequested += ShowFriendProfile;
-                }
+                EnsureProfileControl();
                 target = _profileControl;
             }
 
             ShowPage(target);
 
-            // Nếu quay về trang cá nhân của mình thì làm mới danh sách bạn bè.
-            if (target == _profileControl)
+            // Nếu vừa hủy kết bạn thì làm mới cache chung cho cả Profile và Messenger
+            if (forceRefreshFriends)
             {
-                try
+                await RefreshFriendsCacheAsync();
+            }
+            else if (target == _profileControl)
+            {
+                if (_hasFriendsCache && _profileRenderedVersion != _friendsCacheVersion)
                 {
-                    await _profileControl.RefreshFriendsAsync();
+                    _profileControl.ApplyFriendsData(_friendsCache);
+                    _profileRenderedVersion = _friendsCacheVersion;
                 }
-                catch { }
+                else if (!_hasFriendsCache)
+                {
+                    if (_initialPreloadTask != null && !_initialPreloadTask.IsCompleted)
+                        await _initialPreloadTask;
+
+                    if (!_hasFriendsCache && !this.IsDisposed && !DaDonDep)
+                        await RefreshFriendsCacheAsync();
+                }
             }
         }
         private void SelectTab(Button BamNut)
@@ -132,6 +351,14 @@ namespace NT106_GROUP10
             Messenger.ForeColor = Color.Black;
             Messenger.Font = new Font(Messenger.Font, FontStyle.Regular);
             Messenger.Image = Properties.Resources.ic_messenger_line;
+            // Biểu tượng thông báo tin nhắn
+            if (_hasUnreadMessage && BamNut != Messenger)
+            {
+
+                Messenger.ForeColor = Color.Crimson;
+                Messenger.Font = new Font(Messenger.Font, FontStyle.Bold);
+                Messenger.Image = ColorizeIcon(Properties.Resources.ic_messenger_line, Color.Crimson);
+            }
 
             Search.ForeColor = Color.Black;
             Search.Font = new Font(Search.Font, FontStyle.Regular);
@@ -182,13 +409,103 @@ namespace NT106_GROUP10
             }
             return bmp;
         }
+
+        // Hàm xử lí kết nối TCP, và xử lí nhận tin nhắn 
+        private async Task ConnectTcpOnStartAsync()
+        {
+            // Đã kết nối rồi hoặc đang kết nối dở thì bỏ qua
+            if (DaDonDep || this.IsDisposed || TcpChatClient.IsConnected || _isConnectingTcp)
+                return;
+
+            if (string.IsNullOrWhiteSpace(SupabaseAuthService.CurrentUserId))
+                return;
+
+            _isConnectingTcp = true;
+            try
+            {
+                await TcpChatClient.ConnectAsync(SupabaseAuthService.CurrentUserId);
+            }
+            catch
+            {
+                // Bỏ qua nếu server chưa bật, Timer sẽ tự thử lại sau 10 giây
+            }
+            finally
+            {
+                _isConnectingTcp = false;
+            }
+        }
+
+        private void HandleGlobalPacket(SocketPacket packet)
+        {
+
+            if (packet == null || this.IsDisposed || !this.IsHandleCreated)
+                return;
+
+            // Chỉ quan tâm tin nhắn mới gửi đến
+            if (packet.Type != "CHAT_MSG")
+                return;
+
+            // Đang ở luồng nền của TCP thì chuyển về luồng giao diện (UI thread)
+            if (this.InvokeRequired)
+            {
+                this.BeginInvoke(new Action(() => HandleGlobalPacket(packet)));
+                return;
+            }
+            // Cập nhật dòng tin nhắn cuối, in đậm và đẩy lên đầu nếu MessengerControl đã được khởi tạo
+            if (_messengerControl != null && !_messengerControl.IsDisposed)
+            {
+                _messengerControl.OnIncomingChatPacket(packet);
+            }
+
+            // Nếu người dùng KHÔNG đang mở tab Tin nhắn -> bật thông báo trên nút Messenger
+            if (_currentPage != _messengerControl || _messengerControl == null || !_messengerControl.Visible)
+            {
+                _hasUnreadMessage = true;
+                UpdateMessengerBadge();
+            }
+        }
+
+        private void UpdateMessengerBadge()
+        {
+            Messenger.Text = _hasUnreadMessage ? "  Tin nhắn ●" : "  Tin nhắn";
+            if (_hasUnreadMessage && _currentPage != _messengerControl)
+            {
+                Messenger.ForeColor = Color.Crimson;
+                Messenger.Font = new Font(Messenger.Font, FontStyle.Bold);
+                Messenger.Image = ColorizeIcon(Properties.Resources.ic_messenger_line, Color.Crimson);
+            }
+        }
+
+
         bool NhanNutDangXuat = false;
 
         bool DaDonDep = false;
 
+
         // Hàm dọn dẹp và cập nhật offline lên Supabase
         private async Task DonDepVaDangXuatSupabaseAsync()
         {
+            //Dọn dẹp timer khi đăng xuất
+            _tcpReconnectTimer?.Stop();
+            _tcpReconnectTimer?.Dispose();
+            _tcpReconnectTimer = null;
+            TcpChatClient.OnPacketReceived -= HandleGlobalPacket;
+            // đóng luồng tin nhắn
+            TcpChatClient.Disconnect();
+
+            // Gỡ đăng ký sự kiện và giải phóng cache bạn bè khi đăng xuất
+            if (_messengerControl != null)
+                _messengerControl.FriendsCacheUpdated -= UpdateFriendsCacheFromMessenger;
+            if (_profileControl != null)
+            {
+                _profileControl.FriendsCacheUpdated -= UpdateFriendsCacheFromProfile;
+                _profileControl.FriendsRefreshRequested -= HandleProfileFriendsRefreshRequested;
+            }
+            _friendsCache = null;
+            _hasFriendsCache = false;
+            _friendsCacheVersion = 0;
+            _profileRenderedVersion = -1;
+
             _friendProfileControl?.Dispose();
             _messengerControl?.Dispose();
             _homeControl?.Dispose();
@@ -216,7 +533,7 @@ namespace NT106_GROUP10
             this.Cursor = Cursors.WaitCursor;
 
             NhanNutDangXuat = true;
-            this.Close(); 
+            this.Close();
         }
 
         private async void MainForm_FormClosing(object sender, FormClosingEventArgs e)
@@ -273,13 +590,29 @@ namespace NT106_GROUP10
 
         private async void Profile_Click(object sender, EventArgs e)
         {
-            if (_profileControl == null)
-            {
-                _profileControl = new ProfileControl();
-                _profileControl.FriendProfileRequested += ShowFriendProfile;
-            }
+            EnsureProfileControl();
             ShowPage(_profileControl);
-            await _profileControl.RefreshFriendsAsync();
+
+            // Tận dụng cache bạn bè từ MainForm, chỉ vẽ lại khi dữ liệu thay đổi hoặc chưa từng vẽ
+            if (_hasFriendsCache)
+            {
+                if (_profileRenderedVersion != _friendsCacheVersion)
+                {
+                    _profileControl.ApplyFriendsData(_friendsCache);
+                    _profileRenderedVersion = _friendsCacheVersion;
+                }
+            }
+            else if (_initialPreloadTask != null && !_initialPreloadTask.IsCompleted)
+            {
+                // Chờ tác vụ tải nền ban đầu xong để tránh gọi trùng GetFriendsAsync()
+                await _initialPreloadTask;
+                if (!_hasFriendsCache && !_profileControl.IsDisposed && !DaDonDep)
+                    await RefreshFriendsCacheAsync();
+            }
+            else
+            {
+                await RefreshFriendsCacheAsync();
+            }
         }
 
         private void Search_Click(object sender, EventArgs e)
@@ -292,13 +625,35 @@ namespace NT106_GROUP10
             ShowPage(_search);
         }
 
-        private void Messenger_Click(object sender, EventArgs e)
+        private async void Messenger_Click(object sender, EventArgs e)
         {
-            if (_messengerControl == null)
+            EnsureMessengerControl();
+            bool isAlreadyOnMessenger = (_currentPage == _messengerControl && _messengerControl.Visible);
+            _hasUnreadMessage = false;
+            UpdateMessengerBadge();
+
+            // Đang ở tab Tin nhắn mà bấm lại tab Tin nhắn -> reload cả trang về màn hình chờ
+            if (isAlreadyOnMessenger)
             {
-                _messengerControl = new MessengerControl();
+                _ = ConnectTcpOnStartAsync();
+                await _messengerControl.ReloadAllAsync();
+                return;
             }
+
+            // Chuyển trang NGAY LẬP TỨC trước mọi tác vụ mạng để không còn bị delay khi bấm Tin nhắn
             ShowPage(_messengerControl);
+
+            // Thử kết nối lại TCP ở nền (không await để tránh đứng giao diện nếu server chưa bật)
+            _ = ConnectTcpOnStartAsync();
+
+            // Nếu dữ liệu tải nền chưa xong thì để tiếp tục chạy; nếu trước đó bị lỗi thì cho thử tải lại
+            if (!_messengerControl.HasLoadedInitialData && (_initialPreloadTask == null || _initialPreloadTask.IsCompleted))
+            {
+                _initialPreloadTask = PreloadInitialDataAsync(true);
+            }
+
+            // Chuyển từ tab khác quay lại -> giữ nguyên đoạn chat đang mở và bỏ in đậm báo hiệu tin nhắn chưa đọc
+            await _messengerControl.MarkActiveChatAsSeenAsync();
         }
 
         private void Reels_Click(object sender, EventArgs e)
@@ -310,6 +665,6 @@ namespace NT106_GROUP10
             ShowPage(_reelsControl);
         }
 
-        
+
     }
 }

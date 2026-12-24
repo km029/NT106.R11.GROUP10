@@ -426,3 +426,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+# Bỏ qua FFmpeg và file tải tạm ở mọi thư mục con
+**/ffmpeg.exe
+**/ffmpeg.exe.part
+NT106_GROUP10/tools/

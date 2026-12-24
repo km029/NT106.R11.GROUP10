@@ -26,11 +26,24 @@ namespace NT106_GROUP10
         private CommentBoxControl _commentBox;
         private bool _isLoadingPosts = false;
 
+        // Dùng chung cache danh sách bạn bè từ MainForm để tránh gọi lặp GetFriendsAsync()
+        private readonly bool _useExternalFriendsCache;
+        private bool _hasFriendsData = false;
+
         // Phát sinh khi bấm vào một người bạn để mở trang cá nhân của họ.
         internal event Action<UserSearchResult> FriendProfileRequested;
+        // Phát sinh khi Profile tải/cập nhật lại danh sách bạn bè (ví dụ sau khi hủy kết bạn) để MainForm đồng bộ cache chung
+        internal event Action<List<UserSearchResult>> FriendsCacheUpdated;
+        // Phát sinh khi mở tab Bạn bè mà cache chung vẫn chưa có dữ liệu
+        internal event Action FriendsRefreshRequested;
 
-        public ProfileControl()
+        public ProfileControl() : this(false)
         {
+        }
+
+        public ProfileControl(bool useExternalFriendsCache)
+        {
+            _useExternalFriendsCache = useExternalFriendsCache;
             InitializeComponent();
 
             SetupDesign();
@@ -42,16 +55,17 @@ namespace NT106_GROUP10
                 if (this.Parent != null && !IsDisposed)
                 {
                     await RefreshOwnPostsAsync();
-                    await RefreshFriendsAsync();
+                    if (!_useExternalFriendsCache)
+                        await RefreshFriendsAsync();
                 }
-                    
+
             };
 
             this.Resize += (s, e) =>
             {
                 CenterCard();
                 CenterCommentBox();
-            }; 
+            };
             CenterCard();
         }
         private void BindEvents()
@@ -314,6 +328,7 @@ namespace NT106_GROUP10
                         .ToList();
 
                     lblPostsCount.Text = posts.Count + " bài viết";
+                    lblFriendsCount.Left = lblPostsCount.Right + 24;
 
                     if (posts.Count == 0)
                     {
@@ -339,6 +354,7 @@ namespace NT106_GROUP10
                             flpContent.Controls.Remove(removedCard);
                             removedCard.Dispose();
                             lblPostsCount.Text = flpContent.Controls.OfType<PostCardControl>().Count() + " bài viết";
+                            lblFriendsCount.Left = lblPostsCount.Right + 24;
                         };
 
                         // Mở hộp bình luận khi bấm bình luận trên bài viết
@@ -361,7 +377,10 @@ namespace NT106_GROUP10
             catch
             {
                 if (!IsDisposed)
+                {
                     lblPostsCount.Text = "0 bài viết";
+                    lblFriendsCount.Left = lblPostsCount.Right + 24;
+                }
             }
             finally
             {
@@ -389,12 +408,24 @@ namespace NT106_GROUP10
             if (_commentBox == null) return;
 
             _commentBox.Location = new Point(
-                Math.Max(0, (this.ClientSize.Width - _commentBox.Width)/2),
-                Math.Max(0, (this.ClientSize.Height - _commentBox.Height)/2));
+                Math.Max(0, (this.ClientSize.Width - _commentBox.Width) / 2),
+                Math.Max(0, (this.ClientSize.Height - _commentBox.Height) / 2));
         }
         // =========================
         // DANH SÁCH BẠN BÈ
         // =========================
+
+        // Nạp trực tiếp danh sách bạn bè từ cache chung ở MainForm (không gọi lại Supabase)
+        internal void ApplyFriendsData(List<UserSearchResult> friends)
+        {
+            if (IsDisposed) return;
+
+            List<UserSearchResult> safeList = friends ?? new List<UserSearchResult>();
+            _hasFriendsData = true;
+            lblFriendsCount.Text = safeList.Count + " bạn bè";
+            lblFriendsCount.Left = lblPostsCount.Right + 24;
+            RenderFriendCards(safeList);
+        }
 
         public async Task RefreshFriendsAsync()
         {
@@ -403,8 +434,11 @@ namespace NT106_GROUP10
                 List<UserSearchResult> friends = await SupabaseFriendService.GetFriendsAsync();
                 if (IsDisposed) return;
 
+                _hasFriendsData = true;
                 lblFriendsCount.Text = friends.Count + " bạn bè";
+                lblFriendsCount.Left = lblPostsCount.Right + 24;
                 RenderFriendCards(friends);
+                FriendsCacheUpdated?.Invoke(friends);
             }
             catch (Exception ex)
             {
@@ -430,9 +464,13 @@ namespace NT106_GROUP10
             flpFriends.SuspendLayout();
             try
             {
-                foreach (Control old in flpFriends.Controls)
+                // Xóa và Dispose ngược từ cuối về đầu để tránh bỏ sót control khi collection thay đổi
+                for (int i = flpFriends.Controls.Count - 1; i >= 0; i--)
+                {
+                    Control old = flpFriends.Controls[i];
+                    flpFriends.Controls.RemoveAt(i);
                     old.Dispose();
-                flpFriends.Controls.Clear();
+                }
 
                 if (friends == null || friends.Count == 0)
                 {
@@ -652,9 +690,10 @@ namespace NT106_GROUP10
                 }
             }
 
-            // Tải danh sách và số lượng bạn bè thật từ Supabase
+            // Tải danh sách bài viết và bạn bè thật từ Supabase (bỏ qua tải bạn bè nếu MainForm cấp cache chung)
             await RefreshOwnPostsAsync();
-            await RefreshFriendsAsync();
+            if (!_useExternalFriendsCache)
+                await RefreshFriendsAsync();
         }
 
         // Giữ khoảng cách cố định 24px giữa "X bài viết" và "Y bạn bè"
@@ -674,21 +713,21 @@ namespace NT106_GROUP10
             string bio = null,
             string gender = null)
         {
-                    currentUsername = username ?? "";
-                    currentEmail = email ?? "";
-                    currentUID = uid ?? "";
-                    currentDisplayName = displayName ?? "";
-                    if (bio != null) currentBio = bio;
-                    if (!string.IsNullOrWhiteSpace(gender)) currentGender = gender;
+            currentUsername = username ?? "";
+            currentEmail = email ?? "";
+            currentUID = uid ?? "";
+            currentDisplayName = displayName ?? "";
+            if (bio != null) currentBio = bio;
+            if (!string.IsNullOrWhiteSpace(gender)) currentGender = gender;
 
-                    lblAccountName.Text = currentDisplayName;
-                    lblUserName.Text = "@" + currentUsername.TrimStart('@');
+            lblAccountName.Text = currentDisplayName;
+            lblUserName.Text = "@" + currentUsername.TrimStart('@');
 
-                    if (lblBio != null)
-                        lblBio.Text = currentBio.Trim();
+            if (lblBio != null)
+                lblBio.Text = currentBio.Trim();
 
-                    UpdateCountsPosition(postCount, friendCount);
-                    UpdateHeaderLayout();
+            UpdateCountsPosition(postCount, friendCount);
+            UpdateHeaderLayout();
         }
 
         public void SetProfileInfo(string username, string email, int postCount, int friendCount)
@@ -830,6 +869,14 @@ namespace NT106_GROUP10
             btnTabPost.ForeColor = muted;
 
             pnlIndicator.BringToFront();
+
+            // Khi dùng cache chung từ MainForm và đã có dữ liệu thì hiển thị ngay, khỏi gọi lại Supabase
+            if (_useExternalFriendsCache)
+            {
+                if (!_hasFriendsData)
+                    FriendsRefreshRequested?.Invoke();
+                return;
+            }
 
             await RefreshFriendsAsync();
         }
